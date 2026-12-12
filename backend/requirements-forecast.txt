@@ -1,0 +1,4 @@
+# Optional local CPU model development. The CAMS API needs no native runtime.
+numpy==2.5.5
+scipy==1.18.1
+xgboost==3.2.0

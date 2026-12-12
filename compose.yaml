@@ -1,0 +1,19 @@
+services:
+  db:
+    build: ./docker/db
+    environment:
+      POSTGRES_DB: urbanmind
+      POSTGRES_USER: urbanmind
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U urbanmind -d urbanmind"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres_data:

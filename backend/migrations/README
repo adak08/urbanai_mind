@@ -1,0 +1,14 @@
+UrbanMind AI PostgreSQL migrations
+
+From the project root, with the database running and the project .venv created,
+install backend/requirements.txt. Set DATABASE_URL in the migration process.
+For the local Compose database, use the generated password in the ignored .env:
+
+    $passwordLine = Get-Content .env | Where-Object { $_ -match '^POSTGRES_PASSWORD=' } | Select-Object -First 1
+    $dbPassword = [Uri]::EscapeDataString(($passwordLine -split '=', 2)[1])
+    $env:DATABASE_URL = "postgresql+pg8000://urbanmind:${dbPassword}@127.0.0.1:5432/urbanmind"
+    .\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini upgrade head
+    .\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini current
+
+Revision 0001 enables PostGIS and pgvector. Use upgrade head --sql to preview
+the PostgreSQL statements without connecting to the database.

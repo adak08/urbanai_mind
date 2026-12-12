@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>Page</title>
+    <script src="/viewContent/scripts/jquery.min.js"></script>
+    <script src="/viewContent/styleSheets/bootstrap.js"></script>
+    <link href="/viewContent/styleSheets/bootstrap.css" rel="stylesheet" />
+    <script src="/CSS/jquery-ui.js"></script>
+    <link href="/CSS/jquery-ui.css" rel="stylesheet" />
+    <link href="/CSS/Site.css" rel="stylesheet" />
+
+    
+    <link rel="stylesheet" type="text/css" href="/Content/CookieConsent/CookieConsent.min.css" />
+    <script type="text/javascript" src="/Content/CookieConsent/CookieConsent.min.js"></script>
+    <script src="/Content/CookieConsent/CookieMessage.js" type="text/javascript"></script>
+
+    
+    <script src="/Content/CookieManagement/CookieManagement.js" type="text/javascript"></script>
+
+    
+    <script src="/Content/ThemeChange/ThemeChange.js" type="text/javascript"></script>
+
+    
+    <link href="/Content/FontSizeChange/FontSize.css" rel="stylesheet" type="text/css" />
+    <script src="/Content/FontSizeChange/FontSizeChange.js" type="text/javascript"></script>
+
+    
+    <script src="/Content/ChangeFont/ChangeFont.js" type="text/javascript"></script>
+
+    
+    <link href="/Content/Footer/Footer.css" rel="stylesheet" type="text/css" />
+
+    
+    
+
+    <link href="/fonts/FontStyle.css" rel="stylesheet" />
+
+    <style>
+            #Content {
+                position: relative;
+                min-height: 100vh;
+            }
+
+            #content-wrap {
+                padding-bottom: 300px; /* Footer height */
+            }
+
+            #footer {
+                position: absolute;
+                bottom: 0;
+                width: 100%;
+                height: 300px; /* Footer height */
+            }
+
+            .font {
+                font-family: 'Roboto-Light';
+                font-size: medium;
+                /*border: solid #ddd;*/
+                /*display: inline-block;*/
+                /*padding: 10px;*/
+            }
+
+            html, body {
+                width: 100%;
+                margin: 0px;
+                padding: 0px;
+                overflow-x: hidden;
+            }
+
+            .navbar {
+                width: 100%;
+                border: none;
+                border-radius: 0;
+                height: 100px;
+                /*margin-left:0px;*/
+                /*box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);*/
+            }
+
+            /*horizontal line */
+            hr.divider {
+                padding-top: 2px;
+                padding-bottom: 2px;
+                margin: 0em;
+                border-width: 1px;
+            }
+
+            /* Sidebar Style */
+            .wrapper {
+                display: flex;
+                /*align-items: stretch;*/
+                /*border-right: groove;
+                border-right-color: #000000;*/
+            }
+
+        #sidebar {
+            min-width: 300px;
+            max-width: 300px;
+            background-color: rgba(50,81,5,1);
+            color: #000000;
+            background-image: url('/Content/Images/Menu/menuBackground.jpg');
+            transition: all 0.5s;
+            background-repeat: no-repeat;
+        }
+
+            .sidebar .closebtn {
+                position: absolute;
+                top: 0;
+                right: 25px;
+                font-size: 36px;
+            }
+
+            #sidebar.active {
+                margin-left: -300px;
+            }
+
+            #sidebar .sidebar-header {
+                color: #000000;
+            }
+
+            #sidebar ul.components {
+                padding: 20px 0;
+                /*border-bottom: 1px solid #ffffff;*/
+                color: #000000;
+            }
+
+            #sidebar ul p {
+                color: #000000;
+                padding: 10px;
+            }
+
+            #sidebar ul li a {
+                padding: 5px;
+                font-size: medium;
+                display: block;
+                color: #000000;
+                background: #E6A300;
+            }
+
+                #sidebar ul li a:hover {
+                    /*color: #000000;*/
+                    font-weight: 400;
+                    font-size: large;
+                    /*background: #ffffff;*/
+                }
+
+            #sidebar ul li.active > a, a[aria-expanded="true"] {
+            }
+
+            #sidebar ul li ul li a {
+                padding-left: 20px;
+                font-weight: 600;
+                font-size: medium;
+                display: block;
+                color: #ffffff;
+                background: #AEBA00;
+            }
+
+            a[data-toggle="collapse"] {
+                position: relative;
+            }
+
+            a[aria-expanded="false"]::before, a[aria-expanded="true"]::before {
+                content: '\e259';
+                display: block;
+                position: absolute;
+                right: 20px;
+                font-family: 'Glyphicons Halflings';
+                font-size: 0.6em;
+            }
+
+            a[aria-expanded="true"]::before {
+                content: '\e260';
+            }
+
+            ul ul a {
+                font-size: 0.9em;
+                padding-left: 30px;
+                background: #ffffff;
+            }
+
+            ul.CTAs {
+                padding: 20px;
+            }
+
+                ul.CTAs a {
+                    text-align: center;
+                    font-size: 0.9em !important;
+                    display: block;
+                    border-radius: 5px;
+                    margin-bottom: 5px;
+                }
+
+            a.download {
+                background-color: #FFFFFF;
+                color: #000000;
+            }
+
+            a.article, a.article:hover {
+                background: #000000;
+                color: #ffffff;
+            }
+
+            #content {
+                min-height: 100vh;
+                transition: all 0.5s;
+            }
+
+            /* Reponsive */
+            /*Extra small devices (portrait phones, less than 576px)*/
+            @media (max-width: 575px) {
+                img#sidebarCollapse {
+                    width: 40px;
+                    height: 40px;
+                    /*background-image: url('/Content/Images/Icons/menuToRight.png');*/
+                }
+
+                label.MainHeading {
+                    font-size: small;
+                    float: right !important;
+                }
+
+                #sidebar {
+                    width: inherit;
+                }
+
+                img#OpenHand {
+                    visibility: collapse;
+                    height: 0px;
+                    width: 0px;
+                }
+            }
+            /*Small devices (landscape phones, 576px and up)*/
+            @media (min-width: 576px) and (max-width: 767px) {
+                label.MainHeading {
+                    font-size: small;
+                }
+
+                img#sidebarCollapse {
+                    width: 40px;
+                    height: 40px;
+                    /*background-image: url('/Content/Images/Icons/menuToLeft.png');*/
+                }
+
+                img#OpenHand {
+                    visibility: collapse;
+                    height: 0px;
+                    width: 0px;
+                }
+
+                #sidebar {
+                    margin-left: -300px;
+                }
+
+                    #sidebar.active {
+                        margin-left: 0px;
+                    }
+
+                nav.navbar {
+                    height: 100px !important;
+                }
+            }
+            /*Medium devices (tablets, 768px and up)*/
+            @media (min-width: 768px) and (max-width: 991px) {
+                label.MainHeading {
+                    font-size: x-large;
+                }
+
+                img#sidebarCollapse {
+                    width: 40px;
+                    height: 40px;
+                    /*background-image: url('/Content/Images/Icons/menuToLeft.png');*/
+                }
+
+                img#OpenHand {
+                    visibility: visible;
+                    height: 40px;
+                    width: 40px;
+                }
+
+                #sidebar {
+                    margin-left: -300px;
+                }
+
+                    #sidebar.active {
+                        margin-left: 0px;
+                    }
+
+                nav.navbar {
+                    height: 150px;
+                }
+            }
+            /*Large devices (desktops, 992px and up)*/
+            @media (min-width: 992px) and (max-width: 1199px) {
+                label.MainHeading {
+                    font-size: xx-large;
+                }
+
+                img#sidebarCollapse {
+                    width: 60px;
+                    height: 60px;
+                    /*background-image: url('/Content/Images/Icons/menuToLeft.png');*/
+                }
+
+                #sidebar {
+                    margin-left: -300px;
+                }
+
+                    #sidebar.active {
+                        margin-left: 0px;
+                    }
+
+                img#OpenHand {
+                    visibility: visible;
+                    height: 60px;
+                    width: 60px;
+                }
+
+                #PhotoGallery {
+                    visibility: hidden;
+                }
+            }
+            /*Extra large devices (large desktops, 1200px and up)*/
+            @media (min-width: 1200px) {
+                label.MainHeading {
+                    font-size: xx-large;
+                }
+
+                img#sidebarCollapse {
+                    width: 60px;
+                    height: 60px;
+                    /*background-image: url('/Content/Images/Icons/menuToLeft.png');*/
+                }
+
+                #sidebar {
+                    margin-left: -300px;
+                }
+
+                    #sidebar.active {
+                        margin-left: 0px;
+                    }
+
+                img#OpenHand {
+                    visibility: visible;
+                    height: 100px;
+                    width: 100px;
+                }
+            }
+
+            *:focus {
+                outline: #ffffff solid 2px;
+            }
+    </style>
+
+    <script>
+        $(document).ready(function () {
+            debugger;
+            if (getCookie("MenuOpenCloseBiscuit") == "") {
+                setCookie("MenuOpenCloseBiscuit", 0, 0.125);
+            }
+
+            if (getCookie("MenuOptionOpenCloseBiscuit") != "") {
+                var option = getCookie("MenuOptionOpenCloseBiscuit");
+                $("[name='" + option + "']").toggleClass('active');
+                var childs = $("[name='" + option + "']").next;
+                var childs2 = $("[name='" + option + "']").nextAll;
+                var childs2 = $("[name='" + option + "']").nextUntil;
+
+                $("[name='" + option + "']").next().css("display", "block");
+            };
+
+
+            if (getCookie("MenuOpenCloseBiscuit") == 1) {
+                $('#sidebar').attr("display", "block");
+                //if (screen.width <= 576) {
+                //    $('#sidebarCollapse').attr("src", "/Content/Images/Icons/menuToTop.png");
+                //} else {
+                $('#sidebarCollapse').attr("src", "/Content/Images/Icons/menuToLeft.png");
+                //}
+                $('#sidebar').toggleClass('active');
+            }
+            else if (getCookie("MenuOpenCloseBiscuit") == 0) {
+                //if (screen.width <= 576) {
+                //    $('#sidebarCollapse').attr("src", "/Content/Images/Icons/menuToBottom.png");
+                //} else {
+                $('#sidebarCollapse').attr("src", "/Content/Images/Icons/menuToRight.png");
+                //}
+                $('#sidebar').attr("display", "none");
+            };
+
+            $('#sidebarCollapse').on('click', function () {
+                $('#sidebar').toggleClass('active');
+                //if ($('#sidebar').attr('Class') == 'active')
+                if (getCookie("MenuOpenCloseBiscuit") == 0){
+                    //if (screen.width <= 576) {
+                    //    $('#sidebarCollapse').attr("src", "/Content/Images/Icons/menuToTop.png");
+                    //    document.getElementById("sidebar").style.width = "100%";
+                    //} else {
+                    $('#sidebarCollapse').attr("src", "/Content/Images/Icons/menuToLeft.png");
+                   // }
+                    setCookie("MenuOpenCloseBiscuit", 1, 0.125);
+                }
+                else {
+                    //if (screen.width <= 576) {
+                    //    $('#sidebarCollapse').attr("src", "/Content/Images/Icons/menuToBottom.png");
+                    //    document.getElementById("sidebar").style.width = "0";
+                    //} else {
+                    $('#sidebarCollapse').attr("src", "/Content/Images/Icons/menuToRight.png");
+                    //}
+                    setCookie("MenuOpenCloseBiscuit", 0, 0.125);
+                }
+            });
+
+            $("input").on("focus", "button", function (event) {
+                $(event.delegateTarget).css("border-color", "white");
+            });
+
+            $("a").on("focus", "button", function (event) {
+                $(event.delegateTarget).css("border-color", "white");
+            });
+
+            var dropdown = document.getElementsByClassName("dropdown-toggle");
+            var i, j;
+
+            for (i = 0; i < dropdown.length; i++) {
+                dropdown[i].addEventListener("click", function () {
+                    this.classList.toggle("active");
+
+                    setCookie("MenuOptionOpenCloseBiscuit", this.name, 0.125);
+                    var dropdownContent = this.nextElementSibling;
+                    if (dropdownContent.style.display === "block") {
+                        dropdownContent.style.display = "none";
+
+                    } else {
+                        dropdownContent.style.display = "block";
+                    }
+                });
+            }
+        });
+    </script>
+</head>
+<body>
+    <div id="page-container" class="wrapper" style="width:100%;">
+        <!--Side Menu Bar-->
+        <nav id="sidebar" class="font">
+
+    <br />
+    <div style="margin:10px 0px 0px 0px;text-align:center;">
+        <a href="/">
+            <img src="/Content/Images/Icons/Logo.png" ; alt="Logo" style="width:100px; height:100px; margin-left:100px; margin-right:100px;" />
+        </a>
+    </div>
+    <div style="margin:2px 0px 0px 0px;text-align:center;">
+        <p style="text-align:center;color:white;font-size:small;font-weight:700;">प्रकृति: रक्षति रक्षिता</p>
+    </div>
+    <div style="margin:5px 0px 0px 0px;text-align:center;">
+        <input type="button" class="btn button" style="color:#325105 !important; padding:4px 4px 4px 4px; border-color:white; border-width:1px;" id="btn-decrease" value="-A" />
+        <input type="button" class="btn button" style="color:#325105 !important; padding:4px 4px 4px 4px; border-color:white; border-width:1px;" id="btn-orig" value="A" />
+        <input type="button" class="btn button" style="color:#325105 !important; padding:4px 4px 4px 4px; border-color:white; border-width:1px;" id="btn-increase" value="A+" />
+    </div>
+    <div style="margin:5px 0px 0px 0px;text-align:center;">
+        <input type="button" class="btn button" style="padding:4px 4px 4px 4px; border-color:white; border-width:1px; background-color:black !important; color:white !important;" id="btn-dark" value="Dark" />
+        <input type="button" class="btn button" style="padding:4px 4px 4px 4px; border-color:white; border-width:1px; background-color:white !important; color:black !important;" id="btn-light" value="Light" />
+    </div>
+    
+    <div style="margin:10px 0px 0px 0px; text-align:center;">
+        <a href="#MainContent" style="color:#325105 !important; border-radius:2px; background-color:#ebad01;font-weight:400;padding:4px 4px 4px 4px;">Skip to Main Content</a>
+    </div>
+    <div style="margin:5px 0px 0px 0px;  text-align:center;">
+        <a class="btn" style="color:#325105 !important; padding:0px 10px 0px 10px;background-color:#ebad01;font-weight:800;padding:4px 4px 4px 4px;" href="https://chocmms.nic.in/" target="_blank" onclick="return confirm('Are you realy want to redirect to other Website?')">Online Consent</a>
+    </div>
+    <br />
+    <br />
+    <br />
+    <br />
+    <div style="margin:10px 0px 0px 0px;text-align:center;">
+        <a href="https://swachhbharat.mygov.in/" target="_blank" onclick="return confirm('Are you really want to Redirect to other Website?');">
+            <img src="/Content/Images/Icons/SBA_Logo.png" alt="Logo" style="width:150px;height:64px;" />
+        </a>
+    </div>
+    <div style="margin:10px 0px 0px 0px;text-align:center;">
+        
+
+
+
+<link href="/viewContent/styleSheets/bootstrap.css" rel="stylesheet" />
+<script src="/viewContent/scripts/jquery.min.js"></script>
+<script src="/viewContent/styleSheets/bootstrap.js"></script>
+
+<link href="/Content/SocialMediaAccount/SocialMedia.css" rel="stylesheet" />
+
+
+
+<div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+    <dl class="links">
+            <dd>
+                <a href=https://www.instagram.com/chandigarhpollutioncontrol?r=nametag target="_blank" rel="noreferrer" class="links" onclick="return confirm('Are you sure to redirect to another website ?')">
+                    <img alt="Instagram" src="/Content/Images/SocialMedia/icons8-instagram-480.png" style="width:35px;height:35px">
+                </a>
+            </dd>
+            <dd>
+                <a href=https://www.facebook.com/2247688978831721/ target="_blank" rel="noreferrer" class="links" onclick="return confirm('Are you sure to redirect to another website ?')">
+                    <img alt="Facebook" src="/Content/Images/SocialMedia/icons8-facebook-480.png" style="width:35px;height:35px">
+                </a>
+            </dd>
+            <dd>
+                <a href=https://www.twitter.com/CpccChd?s=09 target="_blank" rel="noreferrer" class="links" onclick="return confirm('Are you sure to redirect to another website ?')">
+                    <img alt="Twitter" src="/Content/Images/SocialMedia/BmuZVvf7T1.png" style="width:35px;height:35px">
+                </a>
+            </dd>
+    </dl>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+    </div>
+    <!--Dynamic Menu-->
+    <div style="background-color:#325105">
+        <ul class="components" style="background-color:#325105;">
+                        <li class="active">
+                            <a class="dropdown-toggle" data-toggle="collapse" name="Home" style="background-color:#6EB126;color:white;" href="#">Home</a>
+                            <ul class="collapse list-unstyled">
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/mEzZBKPOkXLjMUDj1TaO-2F-Q-3D--3D-" name="Introduction">Introduction</a>
+                                        
+                                    </li>
+                            </ul>
+                            
+                        </li>
+                        <li class="active">
+                            <a class="dropdown-toggle" data-toggle="collapse" name="About Us" style="background-color:#6EB126;color:white;" href="#">About Us</a>
+                            <ul class="collapse list-unstyled">
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/5iI8NvAvmYV-2F-ZdipUw3e0Q-3D--3D-" name="Vision">Vision</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/4J9NzcLe5AH1ANjpwAwOwA-3D--3D-" name="Constitution of Committee">Constitution of Committee</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/CqtJgc1EYX-2F-E3Us1gP294w-3D--3D-" name="Thrust Areas">Thrust Areas</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/4MxiXx9h8-2F-fa3ILib1l-2F-ww-3D--3D-" name="Organisation Structure">Organisation Structure</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/lDYxBN2I94REfTAe2krUVw-3D--3D-" name="Grant-in-Aids">Grant-in-Aids</a>
+                                        
+                                    </li>
+                            </ul>
+                            
+                        </li>
+                        <li class="active">
+                            <a class="dropdown-toggle" data-toggle="collapse" name="Programmes" style="background-color:#6EB126;color:white;" href="#">Programmes</a>
+                            <ul class="collapse list-unstyled">
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/EvsdnH-2B-UlJpTVhFYh-2B-i13g-3D--3D-" name="NAMP">NAMP</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/WHYf4alVgNJY-2F-X917pnZ3w-3D--3D-" name="NWMP">NWMP</a>
+                                        
+                                    </li>
+                            </ul>
+                            
+                        </li>
+                        <li class="active">
+                            <a class="dropdown-toggle" data-toggle="collapse" name="Citizen Charter" style="background-color:#6EB126;color:white;" href="#">Citizen Charter</a>
+                            <ul class="collapse list-unstyled">
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/IXL1NOfIxouMMmMKvHxKbA-3D--3D-" name="Citizen Charter">Citizen Charter</a>
+                                        
+                                    </li>
+                            </ul>
+                            
+                        </li>
+                        <li class="active">
+                            <a class="dropdown-toggle" data-toggle="collapse" name="Acts and Rules" style="background-color:#6EB126;color:white;" href="#">Acts and Rules</a>
+                            <ul class="collapse list-unstyled">
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/NyU15GCpL-2F-ZR9n8fK57WAg-3D--3D-" name="Water Act">Water Act</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/EiUB5OIbEnvdq6f1lb1IEw-3D--3D-" name="Air Act">Air Act</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/F8CizCBmb3gdgaHkI8E9EA-3D--3D-" name="Environment Protection Act">Environment Protection Act</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/es3-2B--2F-YyB6flh-2F-7XaHyJC2Q-3D--3D-" name="CPIO">CPIO</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/-2B-n-2B-PSzENiOAcC0drmsXdfw-3D--3D-" name="Solid Waste Management Rules">Solid Waste Management Rules</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/rq5q6i50XyKdLeCOronJVw-3D--3D-" name="Bio Medical waste Management Rules">Bio Medical waste Management Rules</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/1aQsscYkD1SWf3AMAX2PTQ-3D--3D-" name="Plastic Waste Management Rules">Plastic Waste Management Rules</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/IQhEoLP-2F-dN3wEndxbtM3zw-3D--3D-" name="E-Waste Management Rules">E-Waste Management Rules</a>
+                                        
+                                    </li>
+                            </ul>
+                            
+                        </li>
+                        <li class="active">
+                            <a class="dropdown-toggle" data-toggle="collapse" name="Right to Information (RTI)" style="background-color:#6EB126;color:white;" href="#">Right to Information (RTI)</a>
+                            <ul class="collapse list-unstyled">
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/bYvlmQPHdNq6pVAg8-2F-iaow-3D--3D-" name="RTI Act">RTI Act</a>
+                                        
+                                    </li>
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/ot0kjaleRWPJ-2F-hhh-2B-39giw-3D--3D-" name="RTI Procedure">RTI Procedure</a>
+                                        
+                                    </li>
+                            </ul>
+                            
+                        </li>
+                        <li class="active">
+                            <a class="dropdown-toggle" data-toggle="collapse" name="Contact Us" style="background-color:#6EB126;color:white;" href="#">Contact Us</a>
+                            <ul class="collapse list-unstyled">
+                                    <li>
+                                        <a style="color:#325105 !important; background-color:#ebad01!important;" href="/Pages/Page/q7XfvO4t-2B-yUSbYighqWmnQ-3D--3D-" name="Contact Us">Contact Us</a>
+                                        
+                                    </li>
+                            </ul>
+                            
+                        </li>
+
+        </ul>
+    </div>
+    <div style="text-align:center;">
+        <a href="/Complaints/RegisterComplaint" style="background-color:#ebad01;color:#325105 !important;font-weight:800;border-color:white;border-width:1px;font-size:medium;" class="btn" target="_blank">Register Complaint</a>
+        <br />
+        <br />
+        <a href="/Complaints/ComplaintResponse" style="background-color:#ebad01;color:#325105 !important;font-weight:800;border-color:white;border-width:1px;font-size:medium;" class="btn" target="_blank">Complaint Status</a>
+        <br />
+        <br />
+    </div>
+</nav>
+
+
+
+<script type="text/javascript">
+    $(document).ready(function () {
+        $('a').click(function () {
+
+            var menuNumber = $(this).attr('href').slice(0, -1);
+            //console.log(menuNumber);
+            if (menuNumber == '#sidebar') {
+                localStorage.setItem('collapseItem', $(this).attr('href'));
+            }
+
+            var menuHome = $(this).attr('href').slice(-9, -4);
+            //console.log(menuHome);
+            if (menuHome == 'index') {
+                localStorage.setItem('collapseItem', '');
+            }
+        });
+
+        var collapseItem = localStorage.getItem('collapseItem');
+        if (collapseItem) {
+            $(collapseItem).collapse('show')
+        }
+
+        // Clear local storage on menu close action
+        $('#sidebar .list-group > div').on('hide.bs.collapse', function () {
+            localStorage.setItem('collapseItem', '');
+        })
+    })
+</script>
+
+        <!-- Page Content  -->
+        <div id="Content" style="margin:0px; width:100%;">
+            <!--Page Header-->
+            <nav class="navbar font" style="object-fit: cover; color: #ffffff; font-weight: 600; background-image: url('/Content/Images/Header/UserHeader.png'); margin-left: 0px;">
+    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12" style="text-align:center;">
+        <img src="/Content/Images/Icons/menuToRight.png" alt="Menu" style="float:left;padding-left:0px !important;margin-left:0px !important;" id="sidebarCollapse" />
+        <a href="/" style="color:white;">
+            <label style="color:#0078AA;" class="MainHeading text-center">CHANDIGARH POLLUTION CONTROL COMMITTEE <br />चंडीगढ़ प्रदूषण नियंत्रण समिति</label>
+        </a>
+        <img id="OpenHand" src="/Content/Images/Icons/OpenHand.png" alt="Open Hand" style="float:right;vertical-align:bottom;" />
+    </div>
+</nav>
+
+            <!--Page Body-->
+            <div id="content-wrap">
+                
+
+
+
+
+
+<header style="padding:5px;">
+    <h2 class="font" style="font-size:xx-large;">Water Pollution Data</h2>
+</header>
+<section>
+    <article>
+            <h5 class="font" style="font-size:larger">Water Pollution Data</h5>
+                    <p class="font" style="text-align:justify; font-size:larger">Last 30 day water pollution data of different locations of Chandigarh</p>
+                            <hr />
+<div style="width:100%">
+                
+<div class="form-group">
+    <label class="control-label col-md-2" for="Location">Location</label>
+    <div class="col-md-10">
+        <select class="form-control form-control-lg" id="ddlLocation" name="ddlLocation" onchange="getPollutionData();"><option value="6">(N-CHOE) Attawa Choe-Drain</option>
+<option value="1556">New Location</option>
+</select>
+    </div>
+</div>
+<div style="text-align: center">
+    <canvas id="Linecanvas"></canvas>
+</div>
+
+
+
+
+
+
+<script src="/Script/jquery-3.4.1.min.js"></script>
+<script src="/Scripts/chart.js"></script>
+<script>function CreateGraph(t){var e=document.getElementById("Linecanvas").getContext("2d");window.myBar=new Chart(e,{type:"line",data:t,options:{title:{display:!0,text:"StateWise Sales Count"},responsive:!0,maintainAspectRatio:!0}})}function getPollutionData(){var t={};t.Location=$("#ddlLocation").val(),$.ajax({cache:!1,type:"POST",url:'/MonitoredDatas/ShowWaterPollutionDataJson',headers:{__RequestVerificationToken:"bXUrmKFD-m-ou-c5NJS9vw9pkqJQ1XFMFHAZg7-CpY8uykVcUUYsPoqlozVyZfe20IcquB0V8E7wf6gZv3vqbF0_dx0bTy59qQhO0yk7otA1:uu34tDsnZ97jo_O9rPdWbyDxzh_VoqBamSVx9H3bGP9luo8KSYvVFdEY3WlBDnnky6zjaaqY5HCpYBRXGAdg3-St8LLzqlOp8Okr_mgLzB01"},datatype:"application/json",contentType:"application/json; charset=utf-8",data:"{filterObj: "+JSON.stringify(t)+"}",success:function(t){var e=JSON.parse(t),a=document.getElementById("Linecanvas").getContext("2d");window.myBar=new Chart(a,{type:"line",data:e,options:{title:{display:!0,text:"Daywise Water Pollution"},responsive:!0,maintainAspectRatio:!0}})},error:function(){}})}$(document).ready(function(){getPollutionData()});</script>
+
+
+            </div>
+    </article>
+</section>
+<style>
+    header {
+        background-color: #537744;
+        text-align: center;
+        font-size: 35px;
+        color: #fff
+    }
+    article {
+        float: left;
+        padding-top: 10px;
+        padding-left:40px;
+        padding-right:40px;
+        padding-bottom:10px;
+        width: 100%;
+        height: 100%;
+        background-color: #fff
+    }
+    section:after {
+        content: "";
+        display: table;
+        clear: both
+    }
+</style>
+
+
+
+            </div>
+            <!--Page Footer-->
+            
+<div style="margin-top:initial;color:#ffffff;" class="font">
+    <section id="footer" class="imp-responsive" style="max-height: 100%; max-width: 100%; background-image: url('/Content/Images/Footer/UserFooter.png'); background-color: rgba(50,81,5,1);">
+        <div class="container">
+            <div class="row text-center text-xs-center text-sm-left text-md-left">
+                <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
+                    <img src="/Content/Images/Icons/Logo.png" alt="Logo" style="width:100px; height:100px;" />
+                    <p> CPCC is responsible to manage, prevent and control pollution in U.T. of Chandigarh.</p>
+                </div>
+                <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
+                    <h5>Office Address</h5>
+                    <p>
+                        <i class="fa fa-building"></i>
+                        Ground floor, Paryavaran Bhawan, <br />
+                        Sector 19-B, Madhya Marg, Chandigarh<br />
+                    </p>
+                    <p><i class="fa fa-calendar"></i> Monday-Friday</p>
+                    <p><i class="fa fa-clock-o "></i> 09:00 AM - 05:00 PM</p>
+                </div>
+                <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
+                    <h5>Contact</h5>
+                    <p><i class="fa fa-phone"></i> 0172-270-0149</p>
+                    <p><i class="fa fa-envelope"></i> cpcc-chd[AT]nic[DOT]in</p>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-xs-12 col-sm-12 col-md-12 mt-2 mt-sm-2 text-center">
+                    <a href='/Pages/Page/cKiL-2B-w1ubMyEbrnOQ6r8wQ-3D--3D-'>Disclaimer</a> |
+                    <a href='/Pages/Page/vcMji9Tb4lbiu0zS4-2F-zs7g-3D--3D-'>Website Policy</a> |
+                    <a href='/Pages/Page/j6xqUrG5fdN7OnraXQgNOA-3D--3D-'>Terms & Condition</a> |
+                    <a href='/Home/ScreenReader'>Screen Reader</a> |
+                    <a href="/Home/CookiePolicy">Cookie Policy</a> |
+                    <a href='/Home/Help'>Help</a>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-xs-12 col-sm-12 col-md-12 mt-2 mt-sm-2 text-center">
+                    <a href="/Account/Login" target="_blank" onclick="return confirm('This is only for Department officials.');">Department Login</a>
+                    <br />
+                    <p class="h6">&copy All right Reversed.<a class="text-green ml-2" href="https://www.cpcc.gov.in" target="_blank">CPCC</a></p>
+                    <p class="h6"><a class="text-green ml-2" href="https://www.nic.in/" target="_blank">Designed and Developed by NIC</a></p>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,23 @@
+[
+  {"question":"What area does the Chandigarh Master Plan cover?","source_key":"master-plan-area","pages":[1]},
+  {"question":"What does the budget say about new buses?","source_key":"budget-2025-26-demand-53","financial_year":"2025-26","pages":[3]},
+  {"question":"What does the budget say about model solar city?","source_key":"budget-2025-26-demand-53","pages":[2]},
+  {"question":"Shivalik foothills","source_key":"master-plan-physical-setting","pages":[1]},
+  {"question":"Green spaces cycling tracks","source_key":"environment-2021-part-1","pages":[4]},
+  {"question":"Does the budget include an offshore wind farm?","source_key":"budget-2025-26-demand-53","pages":[]},
+  {"question":"What does the budget say about new buses?","source_key":"budget-2025-26-demand-53","financial_year":"2099-00","pages":[]},
+  {"question":"चंडीगढ़ के मास्टर प्लान का क्षेत्रफल क्या है?","source_key":"master-plan-area","pages":[1]},
+  {"question":"बजट में नई बसों के बारे में क्या कहा गया है?","source_key":"budget-2025-26-demand-53","pages":[3]},
+  {"question":"क्या बजट में समुद्री पवन ऊर्जा परियोजना है?","source_key":"budget-2025-26-demand-53","pages":[]},
+  {"question":"ਚੰਡੀਗੜ੍ਹ ਦੇ ਮਾਸਟਰ ਪਲਾਨ ਦਾ ਖੇਤਰਫਲ ਕੀ ਹੈ?","source_key":"master-plan-area","pages":[1]},
+  {"question":"ਬਜਟ ਵਿੱਚ ਨਵੀਆਂ ਬੱਸਾਂ ਬਾਰੇ ਕੀ ਹੈ?","source_key":"budget-2026-27-demand-53","pages":[3]},
+  {"question":"Does the budget propose replacing buses?","source_key":"budget-2026-27-demand-53","pages":[3]},
+  {"question":"How much does the budget allocate to replacing electric buses?","source_key":"budget-2026-27-demand-53","pages":[]},
+  {"question":"ਕੀ ਬਜਟ ਵਿੱਚ ਸਮੁੰਦਰੀ ਪੌਣ ਊਰਜਾ ਪ੍ਰੋਜੈਕਟ ਹੈ?","source_key":"budget-2026-27-demand-53","pages":[]},
+  {"question":"बजट में सौर शहर के बारे में क्या कहा गया है?","source_key":"budget-2025-26-demand-53","pages":[2]},
+  {"question":"ਬਜਟ ਵਿੱਚ ਸੋਲਰ ਸਿਟੀ ਬਾਰੇ ਕੀ ਹੈ?","source_key":"budget-2025-26-demand-53","pages":[2]},
+  {"question":"शिवालिक की तलहटी के बारे में क्या कहा गया है?","source_key":"master-plan-physical-setting","pages":[1]},
+  {"question":"ਬਜਟ ਵਿੱਚ ਨਵੀਆਂ ਬੱਸਾਂ ਦੀ ਕੀਮਤ ਕੀ ਹੈ?","source_key":"budget-2026-27-demand-53","pages":[]},
+  {"question":"storm water drainage increased load","source_key":"environment-2021-part-5","pages":[28]},
+  {"question":"urban roads storm water drainage","source_key":"budget-2026-27-demand-53","pages":[3]}
+]

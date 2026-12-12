@@ -6,10 +6,10 @@ Build a reliable, evidence-backed Agentic City Intelligence and strictly 2D Digi
 ## Source of truth
 Full SRS and development playbook: https://docs.google.com/document/d/1nl6z44HbqkSt5Az4rtGNpU1mERrRJDV0NTkwHT4pdIE/edit
 Original charter: https://docs.google.com/document/d/15dJKAkIebKDId-GJ0FZXW-VvepU6-kklnIKgaPGlg1A/edit
-If a local export exists, read docs/SRS.md and docs/PROGRESS.md before implementation. Do not assume you can access private Google Docs URLs; ask for a local export if necessary. This file summarizes the agreed project, not evidence of completed development.
+Read `docs/SRS.md` and `docs/PROGRESS.md` before implementation. The local SRS includes agreed repository updates made after export, including the switch to JavaScript and JSX. If the local SRS is missing and the Google Doc is inaccessible, ask for a local export. Use the progress log for implementation status.
 
 ## Architecture
-- Frontend: Next.js, React, TypeScript, Tailwind CSS, MapLibre GL JS; citizen and official role-based views in one application.
+- Frontend uses Next.js on Node.js, React, JavaScript (`.js`, `.mjs`) and JSX (`.jsx`), Tailwind CSS, and MapLibre GL JS. Citizen and official views share one application. Next.js route handlers forward browser requests to FastAPI where needed.
 - Backend: Python, FastAPI, Pydantic, SQLAlchemy, Alembic; modular monolith.
 - Storage: PostgreSQL with PostGIS and pgvector; private media/document storage; persistent database volumes and backups.
 - GIS: OpenStreetMap, OSMnx, GeoPandas, Shapely, H3 v4, GeoJSON; resolution 8 overview and 9 detail; preserve precise geometry, check boundary overlap and coordinate order.
@@ -17,7 +17,7 @@ If a local export exists, read docs/SRS.md and docs/PROGRESS.md before implement
 - RAG: PyMuPDF, OCR when needed, Sentence Transformers, pgvector and page-level citations.
 - ML: YOLO transfer learning for supported infrastructure defects, OpenCV, PyTorch; XGBoost for station-level PM2.5 forecasting conditional on adequate history and validation; Pandas, NumPy, scikit-learn.
 - Scheduling: APScheduler in one dedicated process; deterministic monitoring, event-triggered investigations.
-- Development: Git, Docker Compose, Pytest, Playwright, lint and type checks. Pin tested compatible dependencies.
+- Development uses Git, Docker Compose, Pytest, Playwright, ESLint, and the Next.js production build. Pin tested compatible dependencies.
 
 ## Required modules
 1. Data integration and provenance: raw snapshots, validation, normalization, idempotent loads, source freshness.
@@ -68,6 +68,8 @@ Start with database in Docker Compose; initially run frontend/backend locally fo
 12. Integration, security, tests, deployment, documentation and demo.
 
 ## Working method
+When a milestone introduces a secret or deployment-specific setting, read it from the environment. Document the variable name, purpose, whether it is required, and its local setup in the README and the relevant `.env.example` template. Add available local values to the appropriate Git-ignored environment file. Tell the user which variables were added and which values they need to supply. Keep secret values out of source code, Git, chat, logs, and Next.js variables prefixed with `NEXT_PUBLIC_`.
+
 Inspect existing files and instructions before changes. Work on one milestone at a time. Explain approach and affected files, implement small reviewed changes, run appropriate tests, fix reproducible failures, report actual results and limitations. Obtain approval before major installations, destructive operations or external paid services. Update docs/PROGRESS.md with completed work, commands, actual test outputs, blockers and next task; create it if absent. Do not mark an untested feature complete. Stop at each milestone for user review. Maintain README, local SRS export, data manifest, API contracts, database migrations, model cards and decision log as implementation progresses.
 
 ## First task

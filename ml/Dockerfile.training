@@ -1,0 +1,10 @@
+FROM pytorch/pytorch:2.10.0-cuda12.8-cudnn9-runtime@sha256:b85566342b86d13a67712e9315d40cdc2dad7f8d86df1aff3831f80835edbcca
+
+COPY requirements-training.txt /opt/urbanmind/requirements-training.txt
+RUN python -m venv --system-site-packages --without-pip /opt/urbanmind/venv
+ENV PATH=/opt/urbanmind/venv/bin:$PATH
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r /opt/urbanmind/requirements-training.txt \
+    && python -m pip check
+
+WORKDIR /workspace
+ENV PYTHONPATH=/workspace:/opt/yolox

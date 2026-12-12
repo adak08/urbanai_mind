@@ -1,0 +1,4 @@
+# PDF extraction runs in the offline ingestion command, outside the API process.
+PyMuPDF==1.27.2.3
+openpyxl==3.1.5
+defusedxml==0.7.1

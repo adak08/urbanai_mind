@@ -1,0 +1,1 @@
+export const MAX_REPORT_PHOTO_BYTES = 4 * 1024 * 1024;

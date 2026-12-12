@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.next/
+/data/raw/project-sidewalk/
+/data/raw/openaq/
+/data/raw/defects/
+/data/raw/government/
+/data/raw/osm/chandigarh-facilities*.json
+/data/ml/
+/docs/
