@@ -20,6 +20,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.city_investigation import FINDINGS, NEXT_STEPS, REVIEWED_VERSIONS
+from backend.account_security import throttle
 from backend.copilot_llm import CitedReply, CopilotModel, GeneralReply, ModelUnavailable
 from backend.copilot_memory import (
     delete_conversation, list_conversations, load_conversation, owner_params, rename_conversation, save_turn,
@@ -656,6 +657,8 @@ def create_copilot_router(
 
     def prepare(request, credentials, session):
         account = authenticate(credentials) if credentials else None
+        if account and account.session_id:
+            throttle(engine, "copilot_account", str(account.id), 45)
         conversation = None
         owner = None
         if request.context.remember or request.context.conversation_id:

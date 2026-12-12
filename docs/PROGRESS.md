@@ -1,5 +1,18 @@
 # UrbanMind AI progress
 
+## Brevo transactional account mail
+
+- Switched staging and production account mail to the Brevo HTTPS API. The existing queue uses bounded retries and the job UUID as the idempotency key. Development mail still uses private local capture. The server needs `BREVO_API_KEY` and a Brevo-verified `ACCOUNT_MAIL_FROM`.
+- `python -m pytest backend/tests -q --tb=short` returned `106 passed in 19.81s`. Coverage includes mocked provider acceptance, duplicate requests, rate limits, server errors and rejected credentials. Live inbox delivery awaits Brevo configuration.
+
+## 2026-12-12 — Standard accounts and production security foundation
+
+- Applied additive migrations `0031` and `0032` to the existing database. Added verified citizen registration, Argon2id passwords, profile and password controls, rotating HttpOnly sessions, replay detection, administrator-reviewed invitations, audited role/suspension changes and TOTP for staff. The account pages replace browser token entry. Explicit operator provisioning can attach an email identity to the original reporting ID.
+- Added capture-only development mail, TLS SMTP configuration, durable delivery retries, transactional report and maintenance notifications, an administrator audit, request IDs, bounded database pooling, readiness and liveness, account and Copilot throttles, browser origin checks and CSP/security headers. Added workbook attachment/macro rejection and bounded OCR concurrency.
+- Verified `0032 (head)`, `100 passed in 22.12s`, frontend lint and production build, isolated HTTP registration through logout, and a PostgreSQL backup/restore fixture in a separate database. The Google callback passed a signed provider fixture. No live Google or SMTP credentials were used.
+- Updated KaTeX to the patched release and verified Copilot-style Markdown math. `npm audit --omit=dev` reported zero vulnerabilities. PyPI reported no advisories for the 21 checked direct pins. A transitive Python advisory scan and staging penetration/load tests remain release work.
+- Local mail capture is ready. Production onboarding needs approved emails and legacy ID mappings, staging/production hosting and HTTPS origins, live SMTP, optional Google credentials and a real recovery/retention policy. See [SECURITY.md](../SECURITY.md).
+
 ## Digital Twin dark basemap sprite fallback
 
 - OpenFreeMap's dark style references `wood-pattern` and `circle-11` without including them in either published sprite index. The shared basemap loader keeps woodland fills and place labels while removing those missing image references. [OpenFreeMap issue #135](https://github.com/hyperknot/openfreemap/issues/135)
@@ -617,3 +630,14 @@ Verification commands: `python -m pytest -q -ra backend/tests --tb=short` return
 - Evaluated the pinned Apache-2.0 RF-DETR Nano ONNX release without training. On 512 MotorBike images, RF-DETR reached 10.13% AP50, 25.00% precision and 28.79% recall versus 7.27%, 16.67% and 10.61% for the frozen YOLOX baseline. Background false positives increased from 30 to 50. The publisher trains on Japan and Czech imagery, so its score uses only the separate MotorBike cohort. Checkpoints and reports are retained offline. Protected tests stayed outside the experiments. [Pothole model card](model_cards/rdd2022-potholes-pilot.md)
 - Continued SRS FR-FEEDBACK-01 with an official maintenance summary. It groups verified, unresolved incidents by category, counts pending resolution reviews and compares recorded closure and reopening events over two 30-day windows. The view reads aggregates from the existing maintenance records.
 - Full PostGIS suite `python -m pytest -q -ra backend/tests --tb=short` returned `93 passed in 24.19s`. The final targeted access and maintenance-window regression returned `1 passed in 4.91s`. Frontend lint and production build passed. CV prerequisites remain tighter background discrimination, thin-defect coverage and independent reviewed Chandigarh captures. Continue independent SRS work with manual review active.
+
+## 2026-12-12 — Licensed CV review imagery
+
+- Verified nine original Wikimedia Commons JPEGs against publisher checksums and recorded SHA-256, license and attribution in the Git-ignored batch manifest. Visual screening found six Chandigarh road and path scenes and three non-pilot road-damage examples. Pillow decoding, file hashes, six unassigned draft rows and Git ignore checks passed. [Data manifest](data_manifest.md#second-commons-review-batch)
+- Two Leisure Valley photos share one capture group, and Jan Marg shares its earlier capture group. Local candidates need site and privacy review before annotation. The batch yielded no clear local defects, so no training or holdout scoring was run. Keep manual review active and seek eligible defect close-ups and intact comparisons from independent Chandigarh sites.
+
+## 2026-12-12 — Chandigarh defect photo search
+
+- Queried six KartaView coverage windows. Verified six decodable, hash-matched frames from one licensed capture sequence inside the candidate Chandigarh boundary. Staged one full-resolution 2,448 × 3,264 footpath frame for annotation review. Confirmed the metadata-free PNG preserves the orientation-corrected pixels and that the existing CVAT CSV reader accepts its draft row with the review and split still unset. [Data manifest](data_manifest.md#chandigarh-defect-photo-search)
+- The shortlisted frame shows cracked paving adjacent to a drain and still needs class review. The search did not yield a licensed Chandigarh road-pothole positive. The new folder is separate from evaluation data. No split assignment, training or scoring ran. Manual review stays active.
+- `python -m pytest -q backend/tests/test_import_cvat.py` returned `8 passed in 1.60s`. Git confirmed the screening and annotation assets are ignored. The documentation diff passed the whitespace check.

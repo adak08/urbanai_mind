@@ -53,6 +53,8 @@ def issue_token(role: str, database_url: str, path: Path, signing_key: bytes) ->
 
 
 def main() -> None:
+    if os.getenv("APP_ENV", "development") != "development":
+        raise SystemExit("Legacy token provision is development-only.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("role", choices=["citizen", "official", "admin"])
     args = parser.parse_args()

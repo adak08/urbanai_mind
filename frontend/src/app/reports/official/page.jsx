@@ -2,10 +2,9 @@ import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { ShieldCheck } from "lucide-react";
 import WorkspaceHeading from "../../workspace-heading";
-import { signOut } from "../actions";
+import { AccountSignInLink, AccountSignOut } from "../../account/account-form";
 import { loadReportPage } from "../api";
 import { ReportDetails, ReportPagination } from "../report-details";
-import { ReportSignIn } from "../report-form";
 import ReviewForm from "./review-form";
 import InspectionForm from "./inspection-form";
 
@@ -14,16 +13,13 @@ export const dynamic = "force-dynamic";
 
 export default async function OfficialReports({ searchParams }) {
   const { page: requestedPage } = await searchParams;
-  const { reports, page, signedIn, expired, hasMore } = await loadReportPage("/api/reports", requestedPage);
+  const { reports, page, signedIn, hasMore } = await loadReportPage("/api/reports", requestedPage);
 
   return (
     <div className="min-h-screen bg-[#f7f7f2] text-stone-950">
       <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
         <WorkspaceHeading title="Official report review" description="Verify submissions, compare duplicates, and prioritize inspections." icon={ShieldCheck}>
-          {signedIn && <form action={signOut}>
-            <input type="hidden" name="area" value="official" />
-            <button type="submit" className="ui-button ui-button-secondary">Sign out</button>
-          </form>}
+          {signedIn && <AccountSignOut />}
         </WorkspaceHeading>
         {signedIn ? (
           <section aria-labelledby="queue-title">
@@ -53,7 +49,7 @@ export default async function OfficialReports({ searchParams }) {
             </ul>
             <ReportPagination page={page} hasMore={hasMore} path="/reports/official" label="Review queue pages" />
           </section>
-        ) : <ReportSignIn expired={expired} official />}
+        ) : <AccountSignInLink destination="/reports/official" />}
       </main>
     </div>
   );

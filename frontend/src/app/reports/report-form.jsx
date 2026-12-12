@@ -3,36 +3,13 @@
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { CheckCircle2, MapPin, Send } from "lucide-react";
-import { signIn, signInOfficial, submitReport } from "./actions";
+import { submitReport } from "./actions";
 import { CATEGORIES } from "./categories";
 import PinMap from "./pin-map";
 import { MAX_REPORT_PHOTO_BYTES } from "./photo-policy";
 
 const inputClass = "mt-1 w-full rounded-md border border-stone-400 bg-white px-3 py-2 text-stone-950";
 const buttonClass = "ui-button ui-button-primary disabled:opacity-60";
-
-export function ReportSignIn({ expired, official = false }) {
-  const [state, action, pending] = useActionState(official ? signInOfficial : signIn, null);
-  const role = official ? "official" : "citizen";
-  const title = official ? "Official" : "Citizen";
-  return (
-    <section aria-labelledby="report-sign-in" className="max-w-lg rounded-xl border border-stone-300 bg-white p-5 sm:p-6">
-      <h2 id="report-sign-in" className="text-xl font-semibold">{title} sign-in</h2>
-      <p className="mt-2 text-sm text-stone-700">
-        {expired && <>Your {role} access has expired or was denied. </>}
-        Use the {role} access token from your local reporting credential file.
-      </p>
-      <form action={action} className="mt-4 space-y-4">
-        <label className="block text-sm font-medium">
-          {title} access token
-          <input type="password" name="token" autoComplete="off" required maxLength={1024} className={inputClass} />
-        </label>
-        {state?.error && <p role="alert" className="text-sm text-red-800">{state.error}</p>}
-        <button type="submit" className={buttonClass} disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
-      </form>
-    </section>
-  );
-}
 
 function PinFields() {
   const [showMap, setShowMap] = useState(false);

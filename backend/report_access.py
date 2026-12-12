@@ -27,6 +27,13 @@ ALGORITHM = "HS256"
 class ReportAccount:
     id: UUID
     role: ReportRole
+    session_id: UUID | None = None
+
+
+def require_role(account, *roles):
+    if account.role not in roles:
+        raise HTTPException(403, "This action requires an authorized account.")
+    return account
 
 
 def load_report_jwt_key() -> bytes | None:
@@ -55,6 +62,24 @@ def create_report_authenticator(engine: Engine, signing_key: bytes | None):
         if credentials is None:
             raise unauthorized
         token = credentials.credentials
+        if re.fullmatch(r"uma_[A-Za-z0-9_-]{43}", token):
+            try:
+                with engine.connect() as connection:
+                    account = connection.execute(text("""SELECT account.id,account.role,session.id AS session_id
+                        FROM account_sessions session JOIN report_accounts account ON account.id=session.account_id
+                        JOIN account_identities identity ON identity.account_id=account.id
+                        WHERE session.access_digest=:digest AND session.revoked_at IS NULL
+                          AND session.access_until>now() AND session.expires_at>now()
+                          AND identity.verified_at IS NOT NULL AND identity.suspended_at IS NULL
+                          AND (account.role='citizen' OR session.mfa_at IS NOT NULL)
+                    """), {"digest": sha256(token.encode("ascii")).hexdigest()}).one_or_none()
+            except SQLAlchemyError:
+                raise HTTPException(503, "Account access unavailable") from None
+            if account is None:
+                raise unauthorized
+            return ReportAccount(account.id, account.role, account.session_id)
+        if os.getenv("APP_ENV", "development") != "development":
+            raise unauthorized
         if len(token) > 1024 or not TOKEN_FORMAT.fullmatch(token):
             raise unauthorized
         if signing_key is None:

@@ -14,7 +14,7 @@
     "@radix-ui/react-dialog": "1.3.4",
     "animejs": "4.2.2",
     "class-variance-authority": "0.7.1",
-    "katex": "0.16.33",
+    "katex": "0.19.1",
     "lucide-react": "0.577.0",
     "maplibre-gl": "6.21.0",
     "motion": "15.0.2",
@@ -33,5 +33,8 @@
     "eslint": "10.16.0",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3"
+  },
+  "overrides": {
+    "katex": "0.19.1"
   }
 }

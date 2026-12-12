@@ -78,6 +78,8 @@ def reporting():
                     "0028_city_ingestion",
                     "0029_city_refresh_checks",
                     "0030_standalone_incidents",
+                    "0031_account_security",
+                    "0032_account_notifications",
                 ):
                     import_module(f"backend.migrations.versions.{revision}").upgrade()
             for name, role in [("owner", "citizen"), ("other", "citizen"), ("nearby", "citizen"), ("incident", "citizen"), ("inspection", "citizen"), ("official", "official"), ("expired", "citizen"), ("admin", "admin")]:
@@ -92,6 +94,10 @@ def reporting():
                     )
                 """), {"digest": sha256(token.encode()).hexdigest(), "account": account})
         app = FastAPI()
+        from backend.accounts import create_account_router
+        from backend.account_oauth import create_oauth_router
+        app.include_router(create_account_router(engine, TEST_SIGNING_KEY))
+        app.include_router(create_oauth_router(engine))
         app.include_router(create_reports_router(engine, TEST_SIGNING_KEY))
         app.include_router(create_copilot_router(engine, signing_key=TEST_SIGNING_KEY))
         app.include_router(create_maintenance_router(engine, TEST_SIGNING_KEY))

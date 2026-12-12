@@ -2,55 +2,10 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { callReportsApi, COPILOT_REPORT_COOKIE, isReportToken, LEGACY_REPORT_COOKIE, readReportToken, REPORT_COOKIE } from "./api";
+import { callReportsApi, readReportToken } from "./api";
 import { MAX_REPORT_PHOTO_BYTES } from "./photo-policy";
 
-const COOKIE_OPTIONS = { httpOnly: true, sameSite: "strict", path: "/" };
 const IDEMPOTENCY_KEY = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
-
-async function cookieOptions() {
-  const host = (await headers()).get("host") ?? "";
-  const loopback = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host);
-  return { ...COOKIE_OPTIONS, secure: !loopback };
-}
-
-async function signInForRole(form, official) {
-  const role = official ? "official" : "citizen";
-  const supplied = form.get("token");
-  const token = typeof supplied === "string" ? supplied.trim() : "";
-  if (!isReportToken(token)) return { error: `Enter a valid ${role} JWT access token.` };
-
-  const result = await callReportsApi(official ? "/api/reports?limit=1" : "/api/me/reports?limit=1", token);
-  if (result?.status === 401 || result?.status === 403) {
-    return { error: `${official ? "Official" : "Citizen"} access was denied. Check that your ${role} token is valid and has not expired.` };
-  }
-  if (!result?.ok) return { error: "Reporting access is temporarily unavailable. Try again shortly." };
-  const jar = await cookies();
-  const options = { ...await cookieOptions(), maxAge: 86400 };
-  jar.set(LEGACY_REPORT_COOKIE, "", { ...options, path: "/reports", maxAge: 0 });
-  jar.set(REPORT_COOKIE, token, options);
-  jar.set(COPILOT_REPORT_COOKIE, token, { ...options, path: "/copilot" });
-  redirect(official ? "/reports/official" : "/reports");
-}
-
-export async function signIn(_previous, form) {
-  return signInForRole(form, false);
-}
-
-export async function signInOfficial(_previous, form) {
-  return signInForRole(form, true);
-}
-
-export async function signOut(form) {
-  const jar = await cookies();
-  const options = { ...await cookieOptions(), maxAge: 0 };
-  jar.set(LEGACY_REPORT_COOKIE, "", { ...options, path: "/reports" });
-  jar.set(REPORT_COOKIE, "", options);
-  jar.set(COPILOT_REPORT_COOKIE, "", { ...options, path: "/copilot" });
-  redirect(form.get("area") === "official" ? "/reports/official" : "/reports");
-}
 
 export async function reviewReport(_previous, form) {
   const token = await readReportToken();

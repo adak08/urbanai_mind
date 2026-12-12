@@ -11,6 +11,18 @@ environment files. The relevant `.env.example` template records the variable
 names and safe example values. See [AGENTS.md](AGENTS.md) for the configuration
 convention.
 
+## Standard accounts
+
+Use `/account` for citizen registration and sign-in. Password setup follows email verification. The citizen, official and administrator workspaces all use the account session. Legacy JWT setup in this README applies to development API compatibility.
+
+Load `DATABASE_URL` and the existing Git-ignored settings into the API, operator and worker environments. Keep `ACCOUNT_CRYPTO_KEY` in the server environment. A fresh development key can be generated with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` and entered directly into the private configuration. See [.env.example](.env.example) and [SECURITY.md](SECURITY.md) for live configuration.
+
+`python -m scripts.manage_accounts deliver` runs one email delivery pass. The monitoring worker normally handles delivery. Development mail goes to `data/private/account-mail/` as local `.eml` files. Open the latest message for the account and follow its one-time link. The operator can queue an administrator invite with `python -m scripts.manage_accounts provision --role admin --email <approved-email> --name <display-name>`. Include `--existing-account-id <uuid>` to keep an authorized existing reporting account and its history.
+
+For live delivery add `BREVO_API_KEY` to the API and worker server secrets, and set `ACCOUNT_MAIL_FROM` to a sender verified in Brevo. Use transactional email and disable click tracking for one-time account links. [Brevo setup](https://developers.brevo.com/docs/send-a-transactional-email)
+
+For local Compose backups, use `python -m scripts.database_archive backup <private-archive-path>`. Use `inspect` to verify the archive catalog and `restore <archive> --target urbanmind_restore_<name>` for a new database. Store production archives in encrypted, access-controlled storage.
+
 ## City profile ingestion
 
 Install the document packages with `python -m pip install -r backend/requirements-documents.txt`.

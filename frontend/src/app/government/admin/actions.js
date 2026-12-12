@@ -1,42 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies, headers } from "next/headers";
-import { callReportsApi, isReportToken } from "../../reports/api";
-import { ADMIN_COOKIE, ADMIN_ENDPOINT, ADMIN_PATH, LEGACY_ADMIN_COOKIE, readAdminToken } from "./api";
-
-async function cookieOptions() {
-  const host = (await headers()).get("host") ?? "";
-  return {
-    httpOnly: true, sameSite: "strict", path: "/", maxAge: 86400,
-    secure: !/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host),
-  };
-}
-
-export async function signInAdmin(_previous, form) {
-  const field = form.get("token");
-  const token = typeof field === "string" ? field.trim() : "";
-  if (!isReportToken(token)) return { error: "Enter an administrator access token." };
-  const response = await callReportsApi(ADMIN_ENDPOINT, token);
-  if (!response?.ok) {
-    return { error: [401, 403].includes(response?.status) ?
-      "Administrator access was denied. Check that the token is valid." : "The document index is temporarily unavailable." };
-  }
-  const jar = await cookies();
-  const options = await cookieOptions();
-  jar.set(LEGACY_ADMIN_COOKIE, "", { ...options, path: ADMIN_PATH, maxAge: 0 });
-  jar.set(ADMIN_COOKIE, token, options);
-  revalidatePath(ADMIN_PATH);
-  return {};
-}
-
-export async function signOutAdmin() {
-  const jar = await cookies();
-  const options = { ...await cookieOptions(), maxAge: 0 };
-  jar.set(LEGACY_ADMIN_COOKIE, "", { ...options, path: ADMIN_PATH });
-  jar.set(ADMIN_COOKIE, "", options);
-  revalidatePath(ADMIN_PATH);
-}
+import { callReportsApi } from "../../reports/api";
+import { ADMIN_ENDPOINT, ADMIN_PATH, readAdminToken } from "./api";
 
 async function documentResult(response, message) {
   if (response?.ok) {

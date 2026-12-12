@@ -358,6 +358,7 @@ def run_monitoring_checks(engine, read_pm25, read_weather, read_forecast=None):
 
 
 def main():
+    from backend.account_mail import deliver_account_mail
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args()
@@ -371,14 +372,23 @@ def main():
             parser.exit(1, "The Chandigarh monitoring worker is already running.\n")
         def run():
             return run_monitoring_checks(engine, read_pm25, read_weather, forecast_pollution if forecast_on else None)
+        def account_mail():
+            counts = deliver_account_mail(engine)
+            if any(counts.values()):
+                LOG.info("account_mail sent=%s retry=%s failed=%s", counts["sent"], counts["retry"], counts["failed"])
         try:
             if args.once:
+                if os.getenv("ACCOUNT_CRYPTO_KEY"):
+                    account_mail()
                 if run():
                     parser.exit(1, "One or more monitoring checks failed.\n")
             else:
                 scheduler = BlockingScheduler(timezone=UTC)
                 scheduler.add_job(run, "interval", minutes=15, coalesce=True, max_instances=1,
                                   next_run_time=datetime.now(UTC), id="chandigarh-monitoring")
+                if os.getenv("ACCOUNT_CRYPTO_KEY"):
+                    scheduler.add_job(account_mail, "interval", seconds=30, coalesce=True,
+                                      max_instances=1, next_run_time=datetime.now(UTC), id="account-mail")
                 scheduler.start()
         finally:
             lock.execute(text("SELECT pg_advisory_unlock(:lock_id)"), {"lock_id": LOCK_ID})

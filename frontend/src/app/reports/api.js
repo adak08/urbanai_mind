@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { accessPattern, accountAccess } from "../account/session-cookies";
 
 export const LEGACY_REPORT_COOKIE = "urbanmind_report_access";
 export const REPORT_COOKIE = "urbanmind_reporting_session";
@@ -10,6 +11,9 @@ export function isReportToken(token) {
 
 export async function readReportToken(name = REPORT_COOKIE) {
   const jar = await cookies();
+  const access = jar.get(accountAccess)?.value ?? "";
+  if (accessPattern.test(access)) return access;
+  if (process.env.APP_ENV && process.env.APP_ENV !== "development") return null;
   const token = jar.get(name)?.value ?? (name === REPORT_COOKIE ? jar.get(LEGACY_REPORT_COOKIE)?.value : null);
   return isReportToken(token) ? token : null;
 }

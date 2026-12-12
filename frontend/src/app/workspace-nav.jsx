@@ -10,6 +10,7 @@ async function validatedRole(token) {
 
 export default async function WorkspaceNav({ children }) {
   const [report, admin] = await Promise.all([readReportToken(), readAdminToken()]);
-  const [role, administrator] = await Promise.all([validatedRole(report), validatedRole(admin)]);
+  const roleRequest = validatedRole(report);
+  const [role, administrator] = await Promise.all([roleRequest, admin === report ? roleRequest : validatedRole(admin)]);
   return <WorkspaceShell role={role} administrator={administrator === "admin"}>{children}</WorkspaceShell>;
 }

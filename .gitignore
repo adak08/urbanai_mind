@@ -12,4 +12,5 @@ node_modules/
 /data/raw/government/
 /data/raw/osm/chandigarh-facilities*.json
 /data/ml/
+/data/private/
 /docs/

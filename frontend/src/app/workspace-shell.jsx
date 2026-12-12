@@ -7,7 +7,7 @@ import { useTheme } from "next-themes";
 import { m } from "motion/react";
 import {
   Activity, ArrowRight, Bell, BookOpen, ChevronRight, ClipboardList, Database, FlaskConical,
-  Hexagon, LayoutGrid, Map, Menu, MessageSquare, Moon, Search, ShieldCheck, Sun, X,
+  Hexagon, LayoutGrid, Map, Menu, MessageSquare, Moon, Search, ShieldCheck, Sun, UserRound, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -92,6 +92,7 @@ export default function WorkspaceShell({ role, administrator, children }) {
   const groups = [{ title: "EXPLORE", items: city }, {
     title: "WORKSPACE", items: [
       ["/reports", role === "citizen" ? "My reports" : "Citizen reporting", ClipboardList],
+      ["/account?mode=profile", "My account", UserRound],
       ...(role === "official" ? officialLinks : []),
       ...(administrator ? [["/government/admin", "Data administration", Database]] : []),
     ],

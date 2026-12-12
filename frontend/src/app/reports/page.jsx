@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { ClipboardPenLine } from "lucide-react";
 import { loadReportPage } from "./api";
-import { signOut } from "./actions";
 import { ReportDetails, ReportPagination } from "./report-details";
-import ReportForm, { ReportSignIn } from "./report-form";
+import ReportForm from "./report-form";
+import { AccountSignInLink, AccountSignOut } from "../account/account-form";
 import MaintenanceFeedbackForm from "./maintenance-feedback-form";
 import WorkspaceHeading from "../workspace-heading";
 
@@ -40,20 +40,20 @@ function ReportList({ reports, page, hasMore }) {
 
 export default async function ReportsPage({ searchParams }) {
   const { page: requestedPage } = await searchParams;
-  const { reports, page, signedIn, expired, hasMore } = await loadReportPage("/api/me/reports", requestedPage);
+  const { reports, page, signedIn, hasMore } = await loadReportPage("/api/me/reports", requestedPage);
 
   return (
     <div className="min-h-screen bg-[#f7f7f2] text-stone-950">
       <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
         <WorkspaceHeading title="Chandigarh citizen reporting" description="Report an issue, track its review, and share maintenance feedback." icon={ClipboardPenLine}>
-          {signedIn && <form action={signOut}><button type="submit" className="ui-button ui-button-secondary">Sign out</button></form>}
+          {signedIn && <AccountSignOut />}
         </WorkspaceHeading>
         {signedIn ? (
           <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <ReportForm initialDraft={randomUUID()} />
             <ReportList reports={reports} page={page} hasMore={hasMore} />
           </div>
-        ) : <ReportSignIn expired={expired} />}
+        ) : <AccountSignInLink destination="/reports" />}
       </main>
     </div>
   );

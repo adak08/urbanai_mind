@@ -5,6 +5,8 @@ import json
 import os
 from io import BytesIO, StringIO
 from itertools import islice
+from math import ceil
+from threading import BoundedSemaphore
 from zipfile import ZipFile
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 MAX_BYTES = 16 * 1024 * 1024
 MAX_ROWS = 15000
+OCR_SLOTS = BoundedSemaphore(2)
 
 
 class Extraction(BaseModel, extra="forbid"):
@@ -97,12 +100,17 @@ def pdf_rows(raw, options):
 def ocr_page(page):
     if not os.environ.get("TESSDATA_PREFIX"):
         raise ValueError("English OCR is unavailable. Set TESSDATA_PREFIX to reviewed language data.")
-    if page.rect.width * page.rect.height > 2_000_000:
+    width, height = ceil(page.rect.width * 165 / 72), ceil(page.rect.height * 165 / 72)
+    if min(width, height) < 1 or max(width, height) > 6000 or width * height > 10_500_000:
         raise ValueError("Scanned page exceeds the OCR pixel guard.")
+    if not OCR_SLOTS.acquire(blocking=False):
+        raise ValueError("OCR capacity is busy. Retry this snapshot shortly.")
     try:
         return page.get_pixmap(dpi=165).pdfocr_tobytes(language="eng", tessdata=os.environ["TESSDATA_PREFIX"])
     except RuntimeError:
         raise ValueError("OCR could not read this page with the configured English data.") from None
+    finally:
+        OCR_SLOTS.release()
 
 
 def extract_rows(raw, format_name, options):
@@ -116,6 +124,8 @@ def extract_rows(raw, format_name, options):
         with ZipFile(BytesIO(raw)) as archive:
             if len(archive.infolist()) > 256 or sum(item.file_size for item in archive.infolist()) > 40 * 1024 * 1024:
                 raise ValueError("Excel archive expands beyond the supported bounds.")
+            if any("vbaproject" in name.lower() or name.lower().startswith("xl/embeddings/") for name in archive.namelist()):
+                raise ValueError("Excel uploads must be macro-free and have no embedded files.")
         workbook = load_workbook(BytesIO(raw), read_only=True, data_only=True, keep_links=False)
         try:
             sheet = workbook[options.sheet] if options.sheet else workbook.active
