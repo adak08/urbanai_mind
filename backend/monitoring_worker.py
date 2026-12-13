@@ -359,11 +359,21 @@ def run_monitoring_checks(engine, read_pm25, read_weather, read_forecast=None):
 
 def main():
     from backend.account_mail import deliver_account_mail
+    from backend.account_security import validate_configuration
+    from backend.config import load_runtime_environment
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--check-config", action="store_true", help="Check settings without starting jobs.")
     args = parser.parse_args()
+    if args.check_config:
+        from scripts.check_config import main as check_config
+        return check_config([])
+    load_runtime_environment()
+    validate_configuration()
+    if not os.getenv("DATABASE_URL"):
+        parser.exit(1, "Set DATABASE_URL or POSTGRES_PASSWORD before starting monitoring.\n")
     logging.basicConfig(level=logging.INFO)
-    engine = create_engine(os.environ["DATABASE_URL"], connect_args={"timeout": 3})
+    engine = create_engine(os.environ["DATABASE_URL"], hide_parameters=True, connect_args={"timeout": 3})
     forecast_on = os.getenv("ENABLE_LOCAL_PM25_SAMPLE") == "1"
     read_pm25 = create_pm25_reader(os.getenv("OPENAQ_API_KEY", "") if forecast_on else "", verify_period=True)
     read_weather = create_weather_reader()
@@ -395,4 +405,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

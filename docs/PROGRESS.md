@@ -1,5 +1,11 @@
 # UrbanMind AI progress
 
+## 2026-12-13 — Local account troubleshooting
+
+- The running API reported database readiness. Its Google status returned disabled because the root launcher settings lacked the OAuth pair. Added development guidance to the account pages for unavailable Google sign-in and locally captured verification and reset mail.
+- Added `scripts/start_local_api.ps1 -DeliverAccountMail` to process development mail using the API launcher settings. The manual pass had no due jobs after the earlier eight local captures. The command rejects staging and production modes.
+- Nine isolated account-security and Brevo tests passed. Frontend lint passed. HTTP checks returned 200 and confirmed the guidance on login, registration and password recovery. Live Google sign-in and Brevo inbox delivery still need provider configuration.
+
 ## Brevo transactional account mail
 
 - Switched staging and production account mail to the Brevo HTTPS API. The existing queue uses bounded retries and the job UUID as the idempotency key. Development mail still uses private local capture. The server needs `BREVO_API_KEY` and a Brevo-verified `ACCOUNT_MAIL_FROM`.
@@ -641,3 +647,10 @@ Verification commands: `python -m pytest -q -ra backend/tests --tb=short` return
 - Queried six KartaView coverage windows. Verified six decodable, hash-matched frames from one licensed capture sequence inside the candidate Chandigarh boundary. Staged one full-resolution 2,448 × 3,264 footpath frame for annotation review. Confirmed the metadata-free PNG preserves the orientation-corrected pixels and that the existing CVAT CSV reader accepts its draft row with the review and split still unset. [Data manifest](data_manifest.md#chandigarh-defect-photo-search)
 - The shortlisted frame shows cracked paving adjacent to a drain and still needs class review. The search did not yield a licensed Chandigarh road-pothole positive. The new folder is separate from evaluation data. No split assignment, training or scoring ran. Manual review stays active.
 - `python -m pytest -q backend/tests/test_import_cvat.py` returned `8 passed in 1.60s`. Git confirmed the screening and annotation assets are ignored. The documentation diff passed the whitespace check.
+
+## 2026-12-13 — Shared environment and service recovery
+
+- Confirmed that the repository-root `.env` is Git-ignored and had no duplicate definitions. Removed the PowerShell parser and setting list. FastAPI, the worker, Alembic and account tooling now apply the same root-file defaults and process precedence. Next.js loads only its three routing and origin settings. Compose continues to run the existing PostgreSQL service.
+- Restarted the old FastAPI and Next.js processes and started the monitoring worker. FastAPI liveness and readiness, the frontend account page and the proxied grid returned HTTP 200. Alembic reported `0032 (head)`. The worker started its scheduler, registered private development mail capture and completed scheduled jobs. The existing PostgreSQL container stayed healthy.
+- `python -m scripts.check_config --live --local-api` verified Gemini model access, both audited OpenAQ station endpoints and Cloudinary authentication. The live PM2.5 preview marked both latest readings stale. Local photo storage is PostgreSQL. Brevo and Google OAuth are disabled locally, and their credential entries were absent from the root and effective environments. The redacted diagnostic distinguishes those conditions from API unavailability and provider rejection.
+- `python -m scripts.with_config pytest -q -ra backend/tests --tb=short` returned `109 passed in 29.89s`. The two PM2.5 default-setting tests now isolate the default from the enabled local preview. Frontend lint, the production build, PowerShell syntax and `docker compose --env-file .env config --quiet` passed. The next acceptance task is verifying the sender and completing a real Google consent and callback in the target environment where those integrations are configured.

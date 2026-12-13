@@ -91,7 +91,7 @@ function AccountProfile() {
   </div>;
 }
 
-export default function AccountForm({ mode, next, oauth }) {
+export default function AccountForm({ mode, next, oauth, localDevelopment }) {
   const token = useRef("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -121,7 +121,10 @@ export default function AccountForm({ mode, next, oauth }) {
   }
   return <section className="urban-map-panel max-w-xl">
     <h2 className="text-2xl font-semibold">{mfa ? "Authenticator verification" : headings[mode]}</h2>
-    {mode === "register" && <p className="mt-2 text-sm text-muted-foreground">We’ll send a verification link before you set your password.</p>}
+    {mode === "register" && <p className="mt-2 text-sm text-muted-foreground">Open your verification link to set your password.</p>}
+    {localDevelopment && ["register", "forgot"].includes(mode) && <p className="mt-2 text-sm text-muted-foreground">
+      Development email is saved on this computer. Run <code>scripts/start_local_api.ps1 -DeliverAccountMail</code> from the project root if the worker is stopped, then open the message in <code>data/private/account-mail</code> or your configured mail folder.
+    </p>}
     <form className="mt-5 space-y-4" onSubmit={submit}>
       {mfa ? <>
         {mfa.enrollment_key && <p className="break-all text-sm">Add this setup key to your authenticator app <code className="block text-primary">{mfa.enrollment_key}</code></p>}
@@ -139,7 +142,10 @@ export default function AccountForm({ mode, next, oauth }) {
     <nav className="mt-4 flex flex-wrap gap-4 text-sm underline" aria-label="Account options">
       {mode !== "login" && <Link href="/account">Sign in</Link>}
       {mode === "login" && !mfa && <><Link href="/account?mode=register">Create an account</Link><Link href="/account?mode=forgot">Forgot password</Link>
-        {oauth && <button className="underline" type="button" onClick={() => location.assign(new URL("/api/account/google/start", location.origin))}>Continue with Google</button>}</>}
+        {oauth === "configured" && <button className="underline" type="button" onClick={() => location.assign(new URL("/api/account/google/start", location.origin))}>Continue with Google</button>}</>}
     </nav>
+    {mode === "login" && !mfa && localDevelopment && oauth === "failed" && <p className="mt-2 text-sm text-muted-foreground">
+      Google sign-in is temporarily unavailable.
+    </p>}
   </section>;
 }

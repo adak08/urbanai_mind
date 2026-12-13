@@ -57,9 +57,12 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
+    from backend.config import load_runtime_environment
+
+    load_runtime_environment()
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
-        raise RuntimeError("Set DATABASE_URL before running database migrations.")
+        raise RuntimeError("Set DATABASE_URL or POSTGRES_PASSWORD before running database migrations.")
     connectable = create_engine(database_url, poolclass=pool.NullPool)
 
     with connectable.connect() as connection:

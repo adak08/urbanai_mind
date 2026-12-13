@@ -38,8 +38,6 @@ def validate_configuration():
         if parsed.scheme != "https" or any(not os.getenv(key) for key in required):
             raise RuntimeError("Staging and production require HTTPS, ACCOUNT_CRYPTO_KEY, BREVO_API_KEY and ACCOUNT_MAIL_FROM")
         encryption()
-    if bool(os.getenv("GOOGLE_CLIENT_ID")) != bool(os.getenv("GOOGLE_CLIENT_SECRET")):
-        raise RuntimeError("Google sign-in requires both OAuth credentials")
 
 
 def encryption():

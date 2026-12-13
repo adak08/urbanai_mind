@@ -4,11 +4,15 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from backend.config import read_root_env
 from backend.main import create_app
 from backend.pm25 import create_pm25_router
 
 
 def test_pm25_preview_disabled_by_default(monkeypatch):
+    root = read_root_env()
+    root.pop("ENABLE_LOCAL_PM25_SAMPLE", None)
+    monkeypatch.setattr("backend.config.read_root_env", lambda: root)
     monkeypatch.delenv("ENABLE_LOCAL_PM25_SAMPLE", raising=False)
     with TestClient(create_app()) as client:
         assert client.get("/api/cities/IN-CH/pm25-sample").status_code == 404

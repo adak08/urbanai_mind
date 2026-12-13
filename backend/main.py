@@ -15,6 +15,7 @@ from backend.account_security import environment, validate_configuration
 from backend.accounts import create_account_router
 from backend.account_oauth import create_oauth_router
 from backend.city_profile import create_city_profile_router
+from backend.config import load_runtime_environment
 from backend.copilot import create_copilot_router
 from backend.copilot_llm import load_copilot_model
 from backend.current_pm25 import create_current_pm25_router, create_pm25_reader
@@ -34,6 +35,7 @@ from backend.weather import create_weather_router
 
 
 def create_app() -> FastAPI:
+    load_runtime_environment()
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         raise RuntimeError("Set DATABASE_URL before starting the API.")

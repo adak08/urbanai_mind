@@ -6,18 +6,54 @@ Next.js runs on Node.js and uses React with JavaScript and JSX. FastAPI is the
 Python application backend. PostgreSQL with PostGIS and pgvector runs in
 Docker Compose. Model training runs in a separate local or cloud environment.
 
-Keep local credentials and deployment-specific values in Git-ignored
-environment files. The relevant `.env.example` template records the variable
-names and safe example values. See [AGENTS.md](AGENTS.md) for the configuration
-convention.
+## Environment configuration
+
+Use the Git-ignored `.env` beside `compose.yaml` as the local configuration.
+FastAPI, the monitoring worker, Alembic and account commands resolve it from
+the repository path. The Next.js npm commands read only `APP_ENV`,
+`APP_PUBLIC_ORIGIN` and `API_BASE_URL` from it for server routing and cookies.
+Use the current project Node LTS for these commands.
+
+Process variables override root-file entries, including explicitly empty
+overrides. Remove stale shell or service overrides to use the file. Give each
+setting one definition. Use UTF-8 and single-quote literal values containing
+`$` or significant whitespace so Compose uses the same password as Python.
+Compose currently runs PostgreSQL only. Use `docker compose --env-file .env`
+from the repository root. Python derives the local PostgreSQL connection from
+`POSTGRES_PASSWORD` unless `DATABASE_URL` is explicitly set. For deployments,
+inject `DATABASE_URL` and provider credentials into the Python services and
+set shared origins on both Python and Next.js. Restart affected processes
+after editing settings. See [.env.example](.env.example).
+
+Run the redacted diagnostic from the repository root.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.check_config --live --local-api
+```
+
+The diagnostic reports credential presence by source, effective settings,
+integration mode, provider checks and localhost API readiness. Drop
+`--live` for local inspection only. A failed authorization indicates
+provider rejection or insufficient access. A failed response indicates an
+unusable provider response or connection. Live checks inspect Gemini model
+metadata, OpenAQ station metadata, Cloudinary ping and Brevo account and sender
+metadata. The Google token endpoint check cannot complete consent or establish
+that the callback works in a browser. To finish OAuth acceptance, register the
+exact `APP_PUBLIC_ORIGIN/api/account/google/callback` in Google Cloud and sign
+in with an authorized test account. The checks send no email and upload no data.
+[Google OAuth setup](https://developers.google.com/identity/protocols/oauth2/web-server)
 
 ## Standard accounts
 
 Use `/account` for citizen registration and sign-in. Password setup follows email verification. The citizen, official and administrator workspaces all use the account session. Legacy JWT setup in this README applies to development API compatibility.
 
-Load `DATABASE_URL` and the existing Git-ignored settings into the API, operator and worker environments. Keep `ACCOUNT_CRYPTO_KEY` in the server environment. A fresh development key can be generated with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` and entered directly into the private configuration. See [.env.example](.env.example) and [SECURITY.md](SECURITY.md) for live configuration.
+Keep `ACCOUNT_CRYPTO_KEY` in the Python server environment for email challenges,
+MFA and OAuth state. See [.env.example](.env.example) and [SECURITY.md](SECURITY.md)
+for live configuration.
 
 `python -m scripts.manage_accounts deliver` runs one email delivery pass. The monitoring worker normally handles delivery. Development mail goes to `data/private/account-mail/` as local `.eml` files. Open the latest message for the account and follow its one-time link. The operator can queue an administrator invite with `python -m scripts.manage_accounts provision --role admin --email <approved-email> --name <display-name>`. Include `--existing-account-id <uuid>` to keep an authorized existing reporting account and its history.
+
+From a second PowerShell window, run `.\scripts\start_local_api.ps1 -DeliverAccountMail` to capture pending development email using the same root `.env` as the API. Open the verification link before trying password sign-in. Use the same browser origin throughout, for example `http://127.0.0.1:3000`.
 
 For live delivery add `BREVO_API_KEY` to the API and worker server secrets, and set `ACCOUNT_MAIL_FROM` to a sender verified in Brevo. Use transactional email and disable click tracking for one-time account links. [Brevo setup](https://developers.brevo.com/docs/send-a-transactional-email)
 
@@ -55,25 +91,12 @@ if (-not (Test-Path -LiteralPath '.env')) {
 Start the database, install the backend dependencies, and apply migrations.
 
 ```powershell
-docker compose up --build -d --wait db
+docker compose --env-file .env up --build -d --wait db
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 
-$passwordLine = Get-Content .env | Where-Object { $_ -match '^POSTGRES_PASSWORD=' } | Select-Object -First 1
-if (-not $passwordLine) { throw 'Set POSTGRES_PASSWORD in .env.' }
-$dbPassword = [Uri]::EscapeDataString(($passwordLine -split '=', 2)[1])
-$env:DATABASE_URL = "postgresql+pg8000://urbanmind:${dbPassword}@127.0.0.1:5432/urbanmind"
-$reportJwtLine = Get-Content .env | Where-Object { $_ -match '^REPORT_JWT_SECRET=[0-9a-fA-F]{64}$' } | Select-Object -First 1
-if ($reportJwtLine) { $env:REPORT_JWT_SECRET = ($reportJwtLine -split '=', 2)[1] }
-foreach ($name in 'REPORT_PHOTO_STORAGE', 'CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET') {
-    $setting = Get-Content .env | Where-Object { $_.StartsWith("$name=") } | Select-Object -First 1
-    if ($setting) { [Environment]::SetEnvironmentVariable($name, ($setting -split '=', 2)[1].Trim(), 'Process') }
-}
-$embeddingSetting = Get-Content .env | Where-Object { $_ -like 'REPORT_EMBEDDING_MODEL_PATH=*' } | Select-Object -First 1
-if ($embeddingSetting) { $env:REPORT_EMBEDDING_MODEL_PATH = ($embeddingSetting -split '=', 2)[1].Trim() }
-
 .\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini upgrade head
-.\.venv\Scripts\python.exe -m uvicorn backend.main:create_app --factory --host 127.0.0.1 --port 8000
+.\scripts\start_local_api.ps1
 ```
 
 Open `http://127.0.0.1:8000/health` or run `Invoke-RestMethod` against it in a
@@ -82,13 +105,16 @@ An unavailable database returns HTTP 503.
 
 ## Run backend tests
 
-With the database running, the Chandigarh grid, historical sidewalk sample,
-and historical weather sample loaded, and `DATABASE_URL` set in the test terminal, run:
+With the database running and the Chandigarh grid, sidewalk and weather
+samples loaded, run:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest -q backend/tests
+.\.venv\Scripts\python.exe -m scripts.with_config pytest -q backend/tests
 ```
+
+Use `python -m scripts.with_config MODULE [ARGS ...]` for older operator
+utilities that expect settings in their process environment.
 
 ## Run the local frontend
 
@@ -108,8 +134,7 @@ then click a map cell or choose an H3 ID in the list to inspect it. The map uses
 OpenFreeMap for basemap context and can display the pilot grid without it.
 
 The default API address is `http://127.0.0.1:8000`. To use another address,
-set `$env:API_BASE_URL` before starting Next.js. If FastAPI was running before
-the map API was added, restart Uvicorn from the terminal with `DATABASE_URL` set.
+set `API_BASE_URL` in the root configuration and restart Next.js.
 See the [API contract](docs/api_contracts.md) for direct GeoJSON requests.
 
 The frontend uses JavaScript and JSX. From `frontend/`, run `npm.cmd run lint`
@@ -424,13 +449,10 @@ sample and set `ENABLE_LOCAL_PM25_SAMPLE=1` in the test terminal.
 Get a key from your [OpenAQ account](https://explore.openaq.org/account)
 and paste it after `OPENAQ_API_KEY=` in the Git-ignored root `.env` without
 quotes. The key is required for this check and for the latest-reading preview.
-From the project root, load the value into the PowerShell process and run:
+From the project root, run:
 
 ```powershell
-$keyLine = Get-Content -LiteralPath .env | Where-Object { $_ -match '^OPENAQ_API_KEY=' } | Select-Object -First 1
-if (-not $keyLine -or -not ($keyLine -split '=', 2)[1].Trim()) { throw 'Set OPENAQ_API_KEY in .env.' }
-$env:OPENAQ_API_KEY = ($keyLine -split '=', 2)[1].Trim()
-python scripts/check_current_pm25.py
+.\.venv\Scripts\python.exe -m scripts.with_config scripts.check_current_pm25
 ```
 
 The command reports each audited sensor as recent, stale, or unavailable.
@@ -438,9 +460,8 @@ Exit code `0` means both readings passed and are recent, `1` means a
 station is stale, unavailable, or failed validation, and `2` means no key
 was supplied. The command does not print the key or change the app.
 
-After exporting the key, set `$env:ENABLE_LOCAL_PM25_SAMPLE = '1'` and
-start FastAPI in that same terminal with the local API command above. With
-Next.js running, open [Latest Chandigarh station PM2.5](http://127.0.0.1:3000/#current-pm25).
+Set `ENABLE_LOCAL_PM25_SAMPLE=1` in the root configuration and restart FastAPI.
+With Next.js running, open [Latest Chandigarh station PM2.5](http://127.0.0.1:3000/#current-pm25).
 Reload the page to check again. FastAPI reuses its snapshot for ten minutes.
 The preview reports an old or failed refresh as **Stale** and missing values as **N/A**.
 
@@ -451,9 +472,7 @@ $latest.stations | Select-Object name, status, concentration_ug_m3, valid_at
 
 ## Run the local citizen-reporting API
 
-Set `DATABASE_URL` and load `REPORT_JWT_SECRET` using the local API
-instructions. The signing secret is required for reporting and is shared
-only by FastAPI and the credential issuer. Keep its 64 hexadecimal characters
+The signing secret is required for legacy report JWTs. Keep its 64 hexadecimal characters
 in the root, Git-ignored `.env`. For a fresh setup with no existing
 `REPORT_JWT_SECRET` entry, generate and save it without printing it:
 
@@ -463,17 +482,14 @@ if (-not (Select-String -Quiet -LiteralPath .env -Pattern '^REPORT_JWT_SECRET=')
     if ($LASTEXITCODE -ne 0 -or $reportSecret -notmatch '^[0-9a-f]{64}$') { throw 'Could not generate the reporting signing secret.' }
     Add-Content -LiteralPath .env -Value "`nREPORT_JWT_SECRET=$reportSecret"
 }
-$reportJwtLine = Get-Content .env | Where-Object { $_ -match '^REPORT_JWT_SECRET=[0-9a-fA-F]{64}$' } | Select-Object -First 1
-if (-not $reportJwtLine) { throw 'Set the existing REPORT_JWT_SECRET entry to 64 generated hex characters.' }
-$env:REPORT_JWT_SECRET = ($reportJwtLine -split '=', 2)[1]
 ```
 
 Issue only the local prototype roles you need:
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini upgrade head
-.\.venv\Scripts\python.exe -m scripts.provision_report_access citizen
-.\.venv\Scripts\python.exe -m scripts.provision_report_access official
+.\.venv\Scripts\python.exe -m scripts.with_config scripts.provision_report_access citizen
+.\.venv\Scripts\python.exe -m scripts.with_config scripts.provision_report_access official
 ```
 
 These commands write `REPORT_ACCOUNT_ID` and the signed JWT in
@@ -946,11 +962,12 @@ Prepare separate single-class `--holdout-only` datasets. Use `-Phase Chandigarh`
 ## Forecast readiness, early warnings and internal maintenance
 
 Apply the current Alembic migrations and install the pinned backend
-requirements. Load the same local database settings as the API launcher.
+requirements. Run the worker from the project root with the project Python.
 For a one-shot real-source check, run
 `python -m backend.monitoring_worker --once`. Omit `--once` to run the
-dedicated APScheduler process. Set the existing `ENABLE_LOCAL_PM25_SAMPLE`
-and `OPENAQ_API_KEY` in that process to enable station monitoring. The
+dedicated APScheduler process. Use `--check-config` to inspect settings without
+starting jobs. Set `ENABLE_LOCAL_PM25_SAMPLE=1` and `OPENAQ_API_KEY` in the root
+configuration to enable station monitoring. The
 PostgreSQL lock prevents a second worker from running concurrently.
 
 `python -m scripts.train_pm25_forecast` checks available hourly history

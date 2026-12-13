@@ -39,15 +39,32 @@ def oauth_client():
                          token_endpoint_auth_method="client_secret_post")
 
 
+def oauth_state():
+    client = os.getenv("GOOGLE_CLIENT_ID")
+    secret = os.getenv("GOOGLE_CLIENT_SECRET")
+    if not client and not secret:
+        return "disabled"
+    if not client or not secret or not os.getenv("ACCOUNT_CRYPTO_KEY"):
+        return "missing"
+    try:
+        encryption()
+    except RuntimeError:
+        return "failed"
+    return "configured"
+
+
 def create_oauth_router(engine):
     router = APIRouter(prefix="/api/account/google")
 
     @router.get("/status")
     def status():
-        return {"enabled": bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET"))}
+        state = oauth_state()
+        return {"enabled": state == "configured", "state": "failed" if state == "missing" else state}
 
     @router.post("/start")
     def start(request: Request):
+        if oauth_state() != "configured":
+            raise HTTPException(503, "Google sign-in is unavailable.")
         throttle(engine, "oauth_start", request.client.host if request.client else "unknown", 90, 60)
         nonce, verifier, state = token_urlsafe(32), token_urlsafe(48), token_urlsafe(32)
         with oauth_client() as oauth:

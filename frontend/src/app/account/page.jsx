@@ -11,17 +11,23 @@ export default async function AccountPage({ searchParams }) {
   const params = await searchParams;
   const mode = modes.has(params.mode) ? params.mode : "login";
   const next = destinations.has(params.next) ? params.next : "/account?mode=profile";
-  let oauth = false;
+  const localDevelopment = (process.env.APP_ENV ?? "development") === "development";
+  let oauth = "disabled";
   if (mode === "login") {
+    oauth = "failed";
     try {
       const url = new URL("/api/account/google/status", process.env.API_BASE_URL ?? "http://127.0.0.1:8000");
       const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(1500) });
-      oauth = response.ok && Boolean((await response.json()).enabled);
+      if (response.ok) {
+        const status = await response.json();
+        if (status.enabled === true) oauth = "configured";
+        else if (status.state === "disabled") oauth = "disabled";
+      }
     } catch { /* Password sign-in is available during OAuth configuration outages. */ }
   }
   return <main className="mx-auto max-w-3xl px-4 py-8 sm:px-8">
     <WorkspaceHeading title="UrbanMind account" description="Sign in to report issues or access your workspace." icon={KeyRound} />
     {params.oauth_error === "1" && <p role="alert" className="mb-3 text-sm">Google sign-in could not be completed.</p>}
-    <AccountForm key={mode} mode={mode} next={next} oauth={oauth} />
+    <AccountForm key={mode} mode={mode} next={next} oauth={oauth} localDevelopment={localDevelopment} />
   </main>;
 }

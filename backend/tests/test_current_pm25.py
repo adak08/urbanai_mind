@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from backend import current_pm25
+from backend.config import read_root_env
 from backend.main import create_app
 
 
@@ -11,6 +12,9 @@ URL = "/api/cities/IN-CH/pm25-current"
 
 
 def test_latest_station_preview_disabled_by_default(monkeypatch):
+    root = read_root_env()
+    root.pop("ENABLE_LOCAL_PM25_SAMPLE", None)
+    monkeypatch.setattr("backend.config.read_root_env", lambda: root)
     monkeypatch.delenv("ENABLE_LOCAL_PM25_SAMPLE", raising=False)
     assert TestClient(create_app()).get(URL).status_code == 404
 
