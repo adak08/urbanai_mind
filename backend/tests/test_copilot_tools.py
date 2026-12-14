@@ -5,8 +5,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from backend.copilot import create_copilot_router
-from backend.copilot_tools import CityEvidence, run_city_tool
+from backend.src.routes.copilot import create_copilot_router
+from backend.src.schemas.copilot_tools import CityEvidence
+from backend.src.agents.tools import run_city_tool
 
 
 def test_copilot_preserves_source_freshness_and_rejects_unsupported_requests():

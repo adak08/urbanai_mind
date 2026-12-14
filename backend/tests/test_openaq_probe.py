@@ -2,7 +2,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from backend.openaq import PM25_UNIT, STATIONS, validate_latest
+from backend.src.integrations.openaq import PM25_UNIT, validate_latest
+from backend.src.models.stations import STATIONS
 
 
 @pytest.fixture

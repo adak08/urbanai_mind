@@ -4,9 +4,18 @@ export const accountAccess = process.env.APP_ENV && process.env.APP_ENV !== "dev
 export const accountRefresh = process.env.APP_ENV && process.env.APP_ENV !== "development" ? "__Secure-urban-refresh" : "urban-account-refresh";
 export const refreshPath = "/api/account";
 export const accessPattern = /^uma_[a-zA-Z0-9_-]{43}$/;
+export const accountPublicOrigin = new URL(process.env.APP_PUBLIC_ORIGIN ?? "http://localhost:3000");
+const loopbackHost = /^(127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/;
+
+export function isLocalAccountAlias(hostHeader, protocol = accountPublicOrigin.protocol) {
+  const host = hostHeader?.toLowerCase() ?? "";
+  return (process.env.APP_ENV ?? "development") === "development" &&
+    loopbackHost.test(accountPublicOrigin.host) && loopbackHost.test(host) &&
+    (host !== accountPublicOrigin.host || protocol !== accountPublicOrigin.protocol);
+}
 
 export function cookieOptions(request, path, maxAge) {
-  const local = /^(127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/.test(request.headers.get("host") ?? "");
+  const local = loopbackHost.test(request.headers.get("host") ?? "");
   return { httpOnly: true, sameSite: "strict", secure: !local || accountAccess.startsWith("__Host-"), path, maxAge };
 }
 

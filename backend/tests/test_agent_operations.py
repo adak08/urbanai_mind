@@ -5,11 +5,13 @@ from uuid import uuid4
 
 from sqlalchemy import text
 
-from backend import monitoring_worker
-from backend.copilot import CopilotContext, CopilotQuery, build_copilot_workflow
-from backend.early_warnings import anomaly_score
-from backend.inspection_priority import InspectionReview, save_inspection_review
-from backend.monitoring_worker import monitor_once, monitor_report_activity, process_report_events, run_monitoring_checks
+from backend.src.services.monitoring import checks as monitoring_worker
+from backend.src.schemas.copilot import CopilotContext, CopilotQuery
+from backend.src.agents.workflow import build_copilot_workflow
+from backend.src.services.monitoring.warnings import anomaly_score
+from backend.src.schemas.inspection_priority import InspectionReview
+from backend.src.services.reporting.inspection_priority import save_inspection_review
+from backend.src.services.monitoring.checks import monitor_once, monitor_report_activity, process_report_events, run_monitoring_checks
 from backend.tests.test_reports import reporting, submit
 
 

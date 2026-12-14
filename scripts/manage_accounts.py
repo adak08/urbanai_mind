@@ -7,10 +7,13 @@ from uuid import UUID
 from email_validator import validate_email
 from sqlalchemy import create_engine, text
 
-from backend.account_mail import deliver_account_mail
-from backend.account_security import audit, environment, validate_configuration
-from backend.accounts import account_mail, add_identity, identity
-from backend.config import load_runtime_environment
+from backend.src.services.notifications.mail import deliver_account_mail
+from backend.src.repositories.account_audit import audit
+from backend.src.config.accounts import account_mail_transport, validate_configuration
+from backend.src.services.notifications.enqueue import account_mail
+from backend.src.repositories.accounts import identity
+from backend.src.services.authentication.identities import add_identity
+from backend.src.config.settings import load_runtime_environment
 
 
 def main():
@@ -25,9 +28,9 @@ def main():
     deliver.add_argument("--development-only", action="store_true")
     args = parser.parse_args()
     load_runtime_environment()
-    if args.action == "deliver" and args.development_only and environment() != "development":
-        parser.error("This command only captures development mail. Use the deployment worker for live delivery.")
     validate_configuration()
+    if args.action == "deliver" and args.development_only and account_mail_transport() != "capture":
+        parser.error("The capture command requires ACCOUNT_MAIL_TRANSPORT=capture. Use the monitoring worker for Brevo delivery.")
     if not os.getenv("DATABASE_URL"):
         parser.error("Set DATABASE_URL or POSTGRES_PASSWORD before managing accounts.")
     engine = create_engine(os.environ["DATABASE_URL"], hide_parameters=True, connect_args={"timeout": 5})

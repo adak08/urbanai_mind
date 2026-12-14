@@ -5,7 +5,8 @@ from urllib.error import HTTPError
 
 import pytest
 
-from backend.copilot_llm import GeminiModel, ModelUnavailable, load_copilot_model
+from backend.src.integrations.gemini import GeminiModel, load_copilot_model
+from backend.src.exceptions.providers import ModelUnavailable
 
 
 def test_gemini_uses_structured_reply_and_server_side_header(monkeypatch):

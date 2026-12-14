@@ -1,6 +1,7 @@
 # UrbanMind AI
 
 See [the SRS](docs/SRS.md) for the requirements and development sequence.
+See the [backend architecture](docs/architecture.md) for the package map and startup commands.
 
 Next.js runs on Node.js and uses React with JavaScript and JSX. FastAPI is the
 Python application backend. PostgreSQL with PostGIS and pgvector runs in
@@ -51,11 +52,13 @@ Keep `ACCOUNT_CRYPTO_KEY` in the Python server environment for email challenges,
 MFA and OAuth state. See [.env.example](.env.example) and [SECURITY.md](SECURITY.md)
 for live configuration.
 
-`python -m scripts.manage_accounts deliver` runs one email delivery pass. The monitoring worker normally handles delivery. Development mail goes to `data/private/account-mail/` as local `.eml` files. Open the latest message for the account and follow its one-time link. The operator can queue an administrator invite with `python -m scripts.manage_accounts provision --role admin --email <approved-email> --name <display-name>`. Include `--existing-account-id <uuid>` to keep an authorized existing reporting account and its history.
+`python -m scripts.manage_accounts deliver` runs one email delivery pass using the configured transport. The monitoring worker normally handles delivery. Development defaults to `ACCOUNT_MAIL_TRANSPORT=capture`, which saves private `.eml` files under `data/private/account-mail/`. The operator can queue an administrator invite with `python -m scripts.manage_accounts provision --role admin --email <approved-email> --name <display-name>`. Include `--existing-account-id <uuid>` to keep an authorized existing reporting account and its history.
 
-From a second PowerShell window, run `.\scripts\start_local_api.ps1 -DeliverAccountMail` to capture pending development email using the same root `.env` as the API. Open the verification link before trying password sign-in. Use the same browser origin throughout, for example `http://127.0.0.1:3000`.
+From a second PowerShell window, run `.\scripts\start_local_api.ps1 -DeliverAccountMail` to capture pending development email using the same root `.env` as the API. Open the verification link before trying password sign-in. Use the same browser origin throughout, for example `http://localhost:3000`.
 
-For live delivery add `BREVO_API_KEY` to the API and worker server secrets, and set `ACCOUNT_MAIL_FROM` to a sender verified in Brevo. Use transactional email and disable click tracking for one-time account links. [Brevo setup](https://developers.brevo.com/docs/send-a-transactional-email)
+To opt into real email locally, set `ACCOUNT_MAIL_TRANSPORT=brevo` in the root `.env` and restart FastAPI and the monitoring worker. Keep `APP_ENV=development`. Keep `BREVO_API_KEY` server-side and use a Brevo-verified sender in `ACCOUNT_MAIL_FROM`. The preferred format is a bare email address. A single display-name mailbox also works, and Brevo receives the extracted address. Email verification still applies. With a loopback public origin, open the verification link on the computer running UrbanMind.
+
+Run `python -m scripts.check_config --live --provider brevo` for a redacted account and sender check. If Brevo reports `ip_restriction`, approve the worker's actual outbound public IP with Brevo Authorized IPs. The worker retries IP restrictions with bounded backoff. The live transport never captures messages locally. Disable click tracking for one-time account links. [Brevo IP security](https://developers.brevo.com/docs/ip-security) · [Brevo transactional email](https://developers.brevo.com/docs/send-a-transactional-email)
 
 For local Compose backups, use `python -m scripts.database_archive backup <private-archive-path>`. Use `inspect` to verify the archive catalog and `restore <archive> --target urbanmind_restore_<name>` for a new database. Store production archives in encrypted, access-controlled storage.
 
@@ -103,6 +106,9 @@ Open `http://127.0.0.1:8000/health` or run `Invoke-RestMethod` against it in a
 second terminal. Reachable PostgreSQL returns HTTP 200 with `{"status":"ok"}`.
 An unavailable database returns HTTP 503.
 
+The PowerShell launcher uses `backend.src.main:create_app`. Existing direct
+commands with `uvicorn backend.main:create_app --factory` continue to work.
+
 ## Run backend tests
 
 With the database running and the Chandigarh grid, sidewalk and weather
@@ -116,6 +122,17 @@ samples loaded, run:
 Use `python -m scripts.with_config MODULE [ARGS ...]` for older operator
 utilities that expect settings in their process environment.
 
+## Local Google OAuth
+
+Use a Google Cloud OAuth client of type **Web application**. Set `APP_PUBLIC_ORIGIN=http://localhost:3000` in the root `.env`, and register these values on the same client as `GOOGLE_CLIENT_ID`.
+
+| Google Cloud setting | Value |
+| --- | --- |
+| Authorized JavaScript origins | `http://localhost:3000` |
+| Authorized redirect URIs | `http://localhost:3000/api/account/google/callback` |
+
+Restart Next.js, FastAPI, and the worker after changing the public origin. The backend API address stays on loopback port 8000. Use [UrbanMind on localhost](http://localhost:3000) for sign-in and verification links. [Google OAuth web server setup](https://developers.google.com/identity/protocols/oauth2/web-server)
+
 ## Run the local frontend
 
 Leave the API running in its PowerShell window. From the project root in a
@@ -127,7 +144,7 @@ npm.cmd ci
 npm.cmd run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open `http://127.0.0.1:3000`. The page checks `/health` on each request and shows
+Open `http://localhost:3000`. The page checks `/health` on each request and shows
 **Connected** or **Unavailable**. Load the pilot grid using the commands below
 if you are setting up a fresh database. Use **Overview · 8** or **Detail · 9**,
 then click a map cell or choose an H3 ID in the list to inspect it. The map uses
@@ -193,7 +210,7 @@ The loader checks the included public snapshot and its location. A repeat
 load inserts zero additional rows. It needs no API key or new environment
 variable. Restart FastAPI if it was running before the weather route was added.
 
-With Next.js and FastAPI running, open [Chandigarh historical weather](http://127.0.0.1:3000/#weather)
+With Next.js and FastAPI running, open [Chandigarh historical weather](http://localhost:3000/#weather)
 and expand **View hourly estimates**. The panel shows 24 hourly estimates for
 August 10, 2025 UTC with source attribution and coordinates. Precipitation is
 shown as **N/A** because the snapshot did not supply it.
@@ -225,7 +242,7 @@ if (-not (Test-Path -LiteralPath $governmentPdf)) {
 ```
 
 Start or restart FastAPI and Next.js. Go to
-[Government documents](http://127.0.0.1:3000/government) for the catalog of
+[Government documents](http://localhost:3000/government) for the catalog of
 indexed PDFs and their source links. Choose **Notes on Demands for Grants
 2025–26, Demand No. 53 — Chandigarh** under **Search within** and ask
 **What does the budget say about new buses?** The result should cite PDF
@@ -285,14 +302,14 @@ and the existing `REPORT_JWT_SECRET` loaded, issue a local admin token:
 
 The command writes `.env.report-admin.local`, which is Git-ignored. It
 contains a 24-hour access token. Paste its `REPORT_ACCESS_TOKEN` value into
-[Manage government PDFs](http://127.0.0.1:3000/government/admin). The
+[Manage government PDFs](http://localhost:3000/government/admin). The
 administrator session is separate from citizen and official sessions.
 
 1. Upload a text-searchable PDF up to 4 MiB. Enter its key, title, publisher,
    version and official HTTPS PDF link. Check the review box after comparing
    the upload with the official source. The service records its checksum and
    makes it searchable immediately.
-2. Open [City Copilot](http://127.0.0.1:3000/copilot), choose the new source
+2. Open [City Copilot](http://localhost:3000/copilot), choose the new source
    under **Search within**, and ask about a specific phrase or topic in it.
    Check that the result links to the correct PDF page.
 3. Choose **Confirm removal from public search** and **Remove from search**.
@@ -349,7 +366,7 @@ Set-Location frontend
 npm.cmd run dev
 ```
 
-Open [City Copilot](http://127.0.0.1:3000/copilot) with **All indexed PDFs**
+Open [City Copilot](http://localhost:3000/copilot) with **All indexed PDFs**
 selected and ask **Tell me about chandigrah**. With the hosted model
 disabled, verify the three overview headings and their citations. Select **Chandigarh
 Master Plan 2031 — Master Plan Area** and ask **What area does the
@@ -386,7 +403,7 @@ foreach ($message in @(
 ## Check current Chandigarh weather
 
 With FastAPI and Next.js running, open
-[Current Chandigarh weather](http://127.0.0.1:3000/#current-weather).
+[Current Chandigarh weather](http://localhost:3000/#current-weather).
 The card shows the model estimate and its valid time in IST. Reload the
 page to check again. The API serves its cached estimate for up to 15
 minutes before requesting an update. The card labels stale estimates and
@@ -432,7 +449,7 @@ optional and defaults to disabled. Record the local setting in the root
 Use `1` only for the loopback preview while provider-specific reuse terms
 are being confirmed. The archive load uses no credentials.
 
-With Next.js running, open [Chandigarh archived PM2.5](http://127.0.0.1:3000/#air-quality)
+With Next.js running, open [Chandigarh archived PM2.5](http://localhost:3000/#air-quality)
 and expand **View station readings**. Check **91 of 96** for Sector 25 and
 **68 of 96** for Sector 53. Missing values display as **N/A**.
 
@@ -461,7 +478,7 @@ station is stale, unavailable, or failed validation, and `2` means no key
 was supplied. The command does not print the key or change the app.
 
 Set `ENABLE_LOCAL_PM25_SAMPLE=1` in the root configuration and restart FastAPI.
-With Next.js running, open [Latest Chandigarh station PM2.5](http://127.0.0.1:3000/#current-pm25).
+With Next.js running, open [Latest Chandigarh station PM2.5](http://localhost:3000/#current-pm25).
 Reload the page to check again. FastAPI reuses its snapshot for ten minutes.
 The preview reports an old or failed refresh as **Stale** and missing values as **N/A**.
 
@@ -514,12 +531,12 @@ To exercise the workflow in a local development or isolated test database:
    existing `DATABASE_URL` setting. Restart FastAPI and Next.js with the
    [local API setup commands](#run-the-local-api) and
    [frontend setup commands](#run-the-local-frontend).
-2. At `http://127.0.0.1:3000/reports`, sign in as a citizen. In an isolated
+2. At `http://localhost:3000/reports`, sign in as a citizen. In an isolated
    test database, submit two clearly labeled test reports under **Pothole**
    with confirmed pins around latitude `30.733300` and longitudes
    `76.779400` and `76.779450`. Example text includes **TEST pothole on the
    road** and **TEST crater on the street**.
-3. At `http://127.0.0.1:3000/reports/official`, sign in with an official JWT.
+3. At `http://localhost:3000/reports/official`, sign in with an official JWT.
    Open a report's comparison, confirm distance and shared concepts, enter
    a reason, and select **Link reports**. Both reports should show the
    same incident and a link entry in the history.
@@ -601,12 +618,12 @@ run the following command and record the aggregate results.
 
 1. Start the database, FastAPI, and Next.js using the local setup above.
    Apply Alembic migrations through revision `0013`.
-2. Sign in to [Official report review](http://127.0.0.1:3000/reports/official).
+2. Sign in to [Official report review](http://localhost:3000/reports/official).
    Verify a report with a confirmed pin and a specific category. In an
    isolated test database, use a clearly labeled fixture.
 3. Expand **Record inspection evidence**, choose a severity, enter a reason,
    and save with facility proximity **Unknown**. Open the
-   [inspection priority queue](http://127.0.0.1:3000/reports/official/priority)
+   [inspection priority queue](http://localhost:3000/reports/official/priority)
    and confirm the report shows **Score N/A**.
 4. For a scored review, supply a verified facility within 500 m and its
    source, or document source-backed coverage of the full 500 m area. Use
@@ -617,7 +634,7 @@ run the following command and record the aggregate results.
 
 ### Submit and track reports in the browser
 
-With FastAPI and Next.js running, open [Citizen reporting](http://127.0.0.1:3000/reports)
+With FastAPI and Next.js running, open [Citizen reporting](http://localhost:3000/reports)
 or use the link on the dashboard. Paste the value of `REPORT_ACCESS_TOKEN`
 from your local `.env.report-citizen.local` into the sign-in field.
 Run the citizen provisioning command above again when the credential expires.
@@ -643,7 +660,7 @@ role, and report ownership. Next.js needs no signing secret.
 
 With the API running and `REPORT_JWT_SECRET` loaded in your PowerShell
 session, issue an official token using the command in the local API setup
-above. Open the [official review queue](http://127.0.0.1:3000/reports/official)
+above. Open the [official review queue](http://localhost:3000/reports/official)
 and sign in with the JWT from `.env.report-official.local`. Open any
 report details or attached photo, pick a decision, and enter a reason
 the citizen can read. The citizen's own tracking page shows the updated
@@ -967,7 +984,8 @@ For a one-shot real-source check, run
 `python -m backend.monitoring_worker --once`. Omit `--once` to run the
 dedicated APScheduler process. Use `--check-config` to inspect settings without
 starting jobs. Set `ENABLE_LOCAL_PM25_SAMPLE=1` and `OPENAQ_API_KEY` in the root
-configuration to enable station monitoring. The
+configuration to enable station monitoring. The existing command delegates to
+`backend.src.workers.monitoring`. The
 PostgreSQL lock prevents a second worker from running concurrently.
 
 `python -m scripts.train_pm25_forecast` checks available hourly history

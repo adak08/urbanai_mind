@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { accessPattern, accountAccess, accountRefresh, cookieOptions, refreshPath, trustedOrigin } from "../../../account/session-cookies";
+import {
+  accessPattern, accountAccess, accountPublicOrigin, accountRefresh, cookieOptions, isLocalAccountAlias, refreshPath, trustedOrigin,
+} from "../../../account/session-cookies";
 
 const base = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
 const paths = new Map([
@@ -20,6 +22,7 @@ function respond(value, status = 200, upstream) {
   return NextResponse.json(value, { status, headers });
 }
 const oauthCookie = "urban-oidc-context";
+const googleCallbackPath = "/api/account/google/callback";
 
 function setCookies(request, response, tokens) {
   response.cookies.set(accountAccess, tokens?.access_token ?? "", cookieOptions(request, "/", tokens?.expires_in ?? 0));
@@ -28,11 +31,17 @@ function setCookies(request, response, tokens) {
 }
 
 async function google(request, path) {
+  const publicOrigin = accountPublicOrigin;
   const settings = { ...cookieOptions(request, "/api/account/google", 300), sameSite: "lax" };
-  const back = () => NextResponse.redirect(new URL("/account?oauth_error=1", request.url), { headers: privateHeaders });
+  const back = () => NextResponse.redirect(new URL("/account?oauth_error=1", publicOrigin), { headers: privateHeaders });
   try {
     const start = path === "google/start";
     if (start && request.headers.get("sec-fetch-site") === "cross-site") return respond({ detail: "Foreign origin." }, 403);
+    if (isLocalAccountAlias(request.headers.get("host"), request.nextUrl.protocol)) {
+      if (!start) return back();
+      // The host-only state cookie must be created on the callback host.
+      return NextResponse.redirect(new URL("/api/account/google/start", publicOrigin), { headers: privateHeaders });
+    }
     const query = request.nextUrl.searchParams;
     const body = start ? undefined : JSON.stringify({
       code: query.get("code"), state: query.get("state"), context: request.cookies.get(oauthCookie)?.value,
@@ -45,12 +54,14 @@ async function google(request, path) {
     if (start) {
       const authorization = new URL(output.authorization_url);
       if (authorization.origin !== "https://accounts.google.com" || authorization.pathname !== "/o/oauth2/v2/auth") return back();
+      const callbacks = authorization.searchParams.getAll("redirect_uri");
+      if (callbacks.length !== 1 || callbacks[0] !== new URL(googleCallbackPath, publicOrigin).href) return back();
       const response = NextResponse.redirect(authorization, { headers: privateHeaders });
       response.cookies.set(oauthCookie, output.context, settings);
       return response;
     }
     if (!accessPattern.test(output.access_token) || !refreshPattern.test(output.refresh_token)) return back();
-    const response = setCookies(request, NextResponse.redirect(new URL("/account?mode=profile", request.url), { headers: privateHeaders }), output);
+    const response = setCookies(request, NextResponse.redirect(new URL("/account?mode=profile", publicOrigin), { headers: privateHeaders }), output);
     response.cookies.set(oauthCookie, "", { ...settings, maxAge: 0 });
     return response;
   } catch { return back(); }

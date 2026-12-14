@@ -3,14 +3,16 @@ from datetime import UTC, datetime, timedelta
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend import current_weather
+from backend.src.routes.current_weather import create_current_weather_router
+from backend.src.schemas.weather_provider import ForecastResponse
+from backend.src.services.environment import current_weather
 
 
 URL = "/api/cities/IN-CH/weather-current"
 
 
 def model_response(age_minutes):
-    return current_weather.ForecastResponse.model_validate({
+    return ForecastResponse.model_validate({
         "latitude": 30.75,
         "longitude": 76.75,
         "utc_offset_seconds": 0,
@@ -41,7 +43,7 @@ def test_current_weather_caches_then_keeps_last_snapshot_on_failure(monkeypatch)
     app = FastAPI()
     monkeypatch.setattr(current_weather, "monotonic", lambda: clock)
     monkeypatch.setattr(current_weather, "fetch_weather", fetch)
-    app.include_router(current_weather.create_current_weather_router())
+    app.include_router(create_current_weather_router())
 
     with TestClient(app) as client:
         first = client.get(URL)
@@ -69,7 +71,7 @@ def test_current_weather_caches_then_keeps_last_snapshot_on_failure(monkeypatch)
 def test_current_weather_without_valid_sample_returns_unavailable(monkeypatch):
     app = FastAPI()
     monkeypatch.setattr(current_weather, "fetch_weather", lambda: model_response(-5))
-    app.include_router(current_weather.create_current_weather_router())
+    app.include_router(create_current_weather_router())
     with TestClient(app) as client:
         assert client.get(URL).status_code == 503
 
@@ -77,7 +79,7 @@ def test_current_weather_without_valid_sample_returns_unavailable(monkeypatch):
 def test_current_weather_labels_an_old_source_timestamp_stale(monkeypatch):
     app = FastAPI()
     monkeypatch.setattr(current_weather, "fetch_weather", lambda: model_response(60))
-    app.include_router(current_weather.create_current_weather_router())
+    app.include_router(create_current_weather_router())
     with TestClient(app) as client:
         result = client.get(URL)
     assert result.status_code == 200

@@ -1,10 +1,10 @@
 import os
 from logging.config import fileConfig
 
-from sqlalchemy import create_engine
-from sqlalchemy import pool
-
 from alembic import context
+
+from backend.src.config.settings import load_runtime_environment
+from backend.src.db.engine import create_migration_engine
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -57,13 +57,11 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    from backend.config import load_runtime_environment
-
     load_runtime_environment()
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         raise RuntimeError("Set DATABASE_URL or POSTGRES_PASSWORD before running database migrations.")
-    connectable = create_engine(database_url, poolclass=pool.NullPool)
+    connectable = create_migration_engine(database_url)
 
     with connectable.connect() as connection:
         context.configure(

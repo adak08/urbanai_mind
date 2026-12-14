@@ -8,9 +8,10 @@ from time import perf_counter
 
 from sqlalchemy import create_engine
 
-from backend.document_language import response_script
-from backend.government_documents import GovernmentQuestion, retrieve_government_passages
-from backend.report_embeddings import ReportEmbedder
+from backend.src.utils.document_language import response_script
+from backend.src.schemas.government_documents import GovernmentQuestion
+from backend.src.services.documents.retrieval import retrieve_government_passages
+from backend.src.services.reporting.embeddings import ReportEmbedder
 
 
 def evaluate(engine, examples, embedder) -> dict:

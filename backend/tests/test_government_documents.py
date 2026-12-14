@@ -16,12 +16,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.exc import OperationalError
 
-from backend.copilot import check_citation, create_copilot_router
-from backend.copilot_llm import CitedReply, GeneralReply, ModelUnavailable
-from backend.government_admin import create_government_admin_router
-from backend.government_documents import GovernmentCitation, create_government_router
-from backend.report_access import encode_report_token
-from backend.report_embeddings import MODEL_VERSION
+from backend.src.agents.verification import check_citation
+from backend.src.routes.copilot import create_copilot_router
+from backend.src.schemas.model_replies import CitedReply, GeneralReply
+from backend.src.exceptions.providers import ModelUnavailable
+from backend.src.routes.government_admin import create_government_admin_router
+from backend.src.schemas.government_documents import GovernmentCitation
+from backend.src.routes.government_documents import create_government_router
+from backend.src.services.authorization.tokens import encode_report_token
+from backend.src.services.reporting.embeddings import MODEL_VERSION
 from scripts.import_government_pdf import pdf_passages, save_pdf
 
 

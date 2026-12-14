@@ -2,7 +2,7 @@ import socket
 
 from fastapi.testclient import TestClient
 
-from backend.main import create_app
+from backend.src.main import create_app
 
 
 def test_health_with_postgresql():

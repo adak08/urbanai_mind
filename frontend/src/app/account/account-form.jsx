@@ -91,7 +91,7 @@ function AccountProfile() {
   </div>;
 }
 
-export default function AccountForm({ mode, next, oauth, localDevelopment }) {
+export default function AccountForm({ mode, next, oauth, localDevelopment, localMailCapture }) {
   const token = useRef("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -122,8 +122,8 @@ export default function AccountForm({ mode, next, oauth, localDevelopment }) {
   return <section className="urban-map-panel max-w-xl">
     <h2 className="text-2xl font-semibold">{mfa ? "Authenticator verification" : headings[mode]}</h2>
     {mode === "register" && <p className="mt-2 text-sm text-muted-foreground">Open your verification link to set your password.</p>}
-    {localDevelopment && ["register", "forgot"].includes(mode) && <p className="mt-2 text-sm text-muted-foreground">
-      Development email is saved on this computer. Run <code>scripts/start_local_api.ps1 -DeliverAccountMail</code> from the project root if the worker is stopped, then open the message in <code>data/private/account-mail</code> or your configured mail folder.
+    {localMailCapture && <p className="mt-2 text-sm text-muted-foreground">
+      With local mail capture enabled, open the message in <code>data/private/account-mail</code> or your configured mail folder.
     </p>}
     <form className="mt-5 space-y-4" onSubmit={submit}>
       {mfa ? <>

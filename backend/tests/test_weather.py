@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.main import create_app
+from backend.src.main import create_app
 from scripts.load_weather_sample import SAMPLE, normalize
 
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine, text
 
-from backend.report_embeddings import MODEL_VERSION, ReportEmbedder
+from backend.src.services.reporting.embeddings import MODEL_VERSION, ReportEmbedder
 
 
 ELIGIBLE = """

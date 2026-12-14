@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from backend.openaq import STATIONS
+from backend.src.models.stations import STATIONS
 
 
 SOURCE = "https://previous-runs-api.open-meteo.com/v1/forecast"

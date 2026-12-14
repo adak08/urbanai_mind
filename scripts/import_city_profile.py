@@ -7,9 +7,10 @@ from pathlib import Path
 
 from sqlalchemy import create_engine, text
 
-from backend.city_ingestion import Review, Source, publish, register, stage
-from backend.city_ingestion_formats import Extraction, Mapping
-from backend.city_profile_sources import known_snapshot_rows
+from backend.src.schemas.city_ingestion import Review, Source
+from backend.src.services.ingestion.city_ingestion import publish, register, stage
+from backend.src.schemas.ingestion_formats import Extraction, Mapping
+from backend.src.services.ingestion.source_refresh import known_snapshot_rows
 
 
 OSM_RIGHTS = "ODbL 1.0, attribution to OpenStreetMap contributors"

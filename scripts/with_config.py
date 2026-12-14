@@ -3,7 +3,7 @@
 import runpy
 import sys
 
-from backend.config import load_runtime_environment
+from backend.src.config.settings import load_runtime_environment
 
 
 if __name__ == "__main__":

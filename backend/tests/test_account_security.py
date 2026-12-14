@@ -3,21 +3,30 @@ import json
 from datetime import UTC, datetime, timedelta
 from email import policy
 from email.parser import BytesParser
+from unittest.mock import MagicMock
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import jwt
 import pyotp
+import pytest
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives.asymmetric import rsa
 from sqlalchemy import text
 
-from backend.account_mail import deliver_account_mail
-from backend.accounts import account_mail, add_identity
+from backend.src.services.notifications.mail import deliver_account_mail
+from backend.src.services.notifications.enqueue import account_mail
+from backend.src.services.authentication.identities import add_identity
 from backend.tests.test_reports import reporting
 
 
 PASSWORD = "an isolated development fixture password"
+
+
+@pytest.fixture(autouse=True)
+def capture_fixture_mail(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.setenv("ACCOUNT_MAIL_TRANSPORT", "capture")
 
 
 def auth(payload):
@@ -39,6 +48,7 @@ def test_citizen_activation_recovery_and_replay(reporting, tmp_path, monkeypatch
     monkeypatch.setenv("ACCOUNT_CRYPTO_KEY", Fernet.generate_key().decode())
     monkeypatch.setenv("ACCOUNT_LOCAL_MAIL_DIR", str(tmp_path))
     account = "/api/account"
+    assert client.get(account + "/mail-mode").json() == {"local_capture": True}
     signup = {"email": "citizen-test@example.org", "name": "TEST citizen"}
     login = {"email": signup["email"], "password": PASSWORD}
     assert client.post(account + "/register", json=signup | {"role": "admin"}).status_code == 422
@@ -79,6 +89,42 @@ def test_citizen_activation_recovery_and_replay(reporting, tmp_path, monkeypatch
     assert client.get(account + "/profile", headers=auth(final)).status_code == 401
 
 
+def test_citizen_verification_through_development_brevo(reporting, tmp_path, monkeypatch):
+    client, _, engine = reporting
+    monkeypatch.setenv("ACCOUNT_CRYPTO_KEY", Fernet.generate_key().decode())
+    monkeypatch.setenv("ACCOUNT_MAIL_TRANSPORT", "brevo")
+    monkeypatch.setenv("BREVO_API_KEY", "fixture-key")
+    monkeypatch.setenv("ACCOUNT_MAIL_FROM", "UrbanMind AI <sender@example.org>")
+    monkeypatch.setenv("ACCOUNT_LOCAL_MAIL_DIR", str(tmp_path))
+    rejected = MagicMock(status_code=401)
+    rejected.__enter__.return_value = rejected
+    rejected.json.return_value = {"message": "Unrecognized IP address 192.0.2.1"}
+    accepted = MagicMock(status_code=201)
+    accepted.__enter__.return_value = accepted
+    accepted.json.return_value = {"messageId": "fixture-accepted"}
+    send = MagicMock(side_effect=[rejected, accepted])
+    monkeypatch.setattr("backend.src.integrations.brevo.requests.post", send)
+
+    address = "brevo-fixture@example.org"
+    root = "/api/account"
+    login = {"email": address, "password": PASSWORD}
+    mail_mode = client.get(root + "/mail-mode")
+    assert mail_mode.json() == {"local_capture": False}
+    assert mail_mode.headers["Cache-Control"] == "private, no-store"
+    assert client.post(root + "/register", json={"email": address, "name": "Test citizen"}).status_code == 202
+    assert deliver_account_mail(engine) == {"sent": 0, "retry": 1, "failed": 0}
+    assert not list(tmp_path.glob("*.eml"))
+    with engine.begin() as connection:
+        connection.execute(text("UPDATE account_email_jobs SET due_at=now()"))
+    assert deliver_account_mail(engine) == {"sent": 1, "retry": 0, "failed": 0}
+    request = send.call_args.kwargs["json"]
+    assert request["to"][0]["email"] == address
+    token = re.search(r"mode=activate#([A-Za-z0-9_-]{43})", request["textContent"])[1]
+    assert client.post(root + "/login", json=login).status_code == 401
+    assert client.post(root + "/password/activate", json={"token": token, "password": PASSWORD}).status_code == 200
+    assert client.post(root + "/login", json=login).status_code == 200
+
+
 def test_mfa_enrollment_keeps_existing_administrator_id(reporting, tmp_path, monkeypatch):
     client, _, engine = reporting
     monkeypatch.setenv("ACCOUNT_CRYPTO_KEY", Fernet.generate_key().decode())
@@ -108,11 +154,14 @@ def test_google_callback_validates_state_signature_and_nonce(reporting, monkeypa
     monkeypatch.setenv("ACCOUNT_CRYPTO_KEY", Fernet.generate_key().decode())
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client")
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-secret")
+    monkeypatch.setenv("APP_PUBLIC_ORIGIN", "http://localhost:3000")
     root = "/api/account/google"
     started = client.post(root + "/start")
     assert started.status_code == 200, started.text
     args = parse_qs(urlsplit(started.json()["authorization_url"]).query)
     assert args["code_challenge_method"] == ["S256"]
+    redirect_uri = "http://localhost:3000/api/account/google/callback"
+    assert args["redirect_uri"] == [redirect_uri]
     callback = {"context": started.json()["context"], "state": args["state"][0], "code": "test-provider-code"}
     assert client.post(root + "/finish", json=callback | {"state": "wrong"}).status_code == 401
     private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -125,6 +174,7 @@ def test_google_callback_validates_state_signature_and_nonce(reporting, monkeypa
 
     def fake_provider(_oauth, _url, **kwargs):
         assert kwargs["code_verifier"] and kwargs["allow_redirects"] is False
+        assert _oauth.redirect_uri == kwargs["redirect_uri"] == redirect_uri
         return {"id_token": jwt.encode(claims, private, algorithm="RS256", headers={"kid": "test-key"}), "access_token": "fixture"}
 
     class JWKSResponse:
@@ -140,8 +190,14 @@ def test_google_callback_validates_state_signature_and_nonce(reporting, monkeypa
         def json(self):
             return {"keys": [signing_jwk]}
 
-    monkeypatch.setattr("backend.account_oauth.OAuth2Session.fetch_token", fake_provider)
-    monkeypatch.setattr("backend.account_oauth.requests.get", lambda *_args, **_kwargs: JWKSResponse())
+    exchange = MagicMock(side_effect=fake_provider)
+    monkeypatch.setattr("backend.src.integrations.google_oauth.OAuth2Session.fetch_token",
+                        lambda oauth, url, **kwargs: exchange(oauth, url, **kwargs))
+    monkeypatch.setattr("backend.src.integrations.google_oauth.requests.get", lambda *_args, **_kwargs: JWKSResponse())
+    with monkeypatch.context() as changed_origin:
+        changed_origin.setenv("APP_PUBLIC_ORIGIN", "http://127.0.0.1:3000")
+        assert client.post(root + "/finish", json=callback).status_code == 401
+    exchange.assert_not_called()
     assert client.post(root + "/finish", json=callback).status_code == 401
     claims["nonce"] = args["nonce"][0]
     signed_in = client.post(root + "/finish", json=callback)

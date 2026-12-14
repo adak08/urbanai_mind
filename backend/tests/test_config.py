@@ -3,7 +3,7 @@ import json
 import pytest
 from sqlalchemy.engine import make_url
 
-from backend.config import ConfigFileError, read_root_env, runtime_environment
+from backend.src.config.settings import ConfigFileError, read_root_env, runtime_environment
 from scripts import check_config
 
 

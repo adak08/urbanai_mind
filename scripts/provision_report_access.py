@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import create_engine, text
 
-from backend.report_access import encode_report_token, load_report_jwt_key
+from backend.src.services.authorization.tokens import encode_report_token, load_report_jwt_key
 
 
 def issue_token(role: str, database_url: str, path: Path, signing_key: bytes) -> None:

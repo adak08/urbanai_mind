@@ -7,8 +7,8 @@ from pathlib import Path
 
 from sqlalchemy import create_engine
 
-from backend.government_ingestion import pdf_passages, save_pdf
-from backend.report_embeddings import MODEL_VERSION, ReportEmbedder
+from backend.src.services.documents.pdf_ingestion import pdf_passages, save_pdf
+from backend.src.services.reporting.embeddings import MODEL_VERSION, ReportEmbedder
 
 
 SOURCES = Path(__file__).resolve().parents[1] / "data/samples/government/sources.json"

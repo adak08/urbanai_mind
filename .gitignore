@@ -13,4 +13,5 @@ node_modules/
 /data/raw/osm/chandigarh-facilities*.json
 /data/ml/
 /data/private/
-/docs/
+/docs/*
+!/docs/architecture.md

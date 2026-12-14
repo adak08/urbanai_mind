@@ -2,7 +2,7 @@ from collections import Counter
 
 from fastapi.testclient import TestClient
 
-from backend.main import create_app
+from backend.src.main import create_app
 
 
 def test_historical_sample_contains_only_public_fields():

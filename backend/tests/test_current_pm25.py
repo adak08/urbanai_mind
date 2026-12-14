@@ -3,9 +3,10 @@ from datetime import UTC, datetime, timedelta
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend import current_pm25
-from backend.config import read_root_env
-from backend.main import create_app
+from backend.src.routes.current_pm25 import create_current_pm25_router
+from backend.src.services.environment import current_pm25
+from backend.src.config.settings import read_root_env
+from backend.src.main import create_app
 
 
 URL = "/api/cities/IN-CH/pm25-current"
@@ -14,7 +15,7 @@ URL = "/api/cities/IN-CH/pm25-current"
 def test_latest_station_preview_disabled_by_default(monkeypatch):
     root = read_root_env()
     root.pop("ENABLE_LOCAL_PM25_SAMPLE", None)
-    monkeypatch.setattr("backend.config.read_root_env", lambda: root)
+    monkeypatch.setattr("backend.src.config.settings.read_root_env", lambda: root)
     monkeypatch.delenv("ENABLE_LOCAL_PM25_SAMPLE", raising=False)
     assert TestClient(create_app()).get(URL).status_code == 404
 
@@ -37,7 +38,7 @@ def test_current_pm25_retains_last_reading_on_a_partial_outage(monkeypatch):
     monkeypatch.setattr(current_pm25, "fetch_latest", fetch)
     monkeypatch.setattr(current_pm25, "monotonic", lambda: clock)
     app = FastAPI()
-    app.include_router(current_pm25.create_current_pm25_router("fixture-key"))
+    app.include_router(create_current_pm25_router("fixture-key"))
 
     with TestClient(app) as client:
         first = client.get(URL)
@@ -66,7 +67,7 @@ def test_current_pm25_is_unavailable_without_a_key(monkeypatch):
 
     monkeypatch.setattr(current_pm25, "fetch_latest", unexpected_fetch)
     app = FastAPI()
-    app.include_router(current_pm25.create_current_pm25_router(""))
+    app.include_router(create_current_pm25_router(""))
     with TestClient(app) as client:
         result = client.get(URL)
     assert result.status_code == 200

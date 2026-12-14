@@ -9,7 +9,8 @@ from urllib.error import HTTPError, URLError
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.openaq import STATIONS, fetch_latest
+from backend.src.models.stations import STATIONS
+from backend.src.integrations.openaq import fetch_latest
 
 
 IST = timezone(timedelta(hours=5, minutes=30))

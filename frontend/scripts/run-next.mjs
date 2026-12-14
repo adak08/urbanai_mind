@@ -5,7 +5,7 @@ import { parseEnv } from "node:util";
 
 const defaults = {
   APP_ENV: "development",
-  APP_PUBLIC_ORIGIN: "http://127.0.0.1:3000",
+  APP_PUBLIC_ORIGIN: "http://localhost:3000",
   API_BASE_URL: "http://127.0.0.1:8000",
 };
 let root = {};

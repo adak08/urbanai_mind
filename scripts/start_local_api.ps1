@@ -15,7 +15,7 @@ try {
     if ($DeliverAccountMail) {
         & $python -m scripts.manage_accounts deliver --development-only
     } else {
-        & $python -m uvicorn backend.main:create_app --factory --host 127.0.0.1 --port $Port
+        & $python -m uvicorn backend.src.main:create_app --factory --host 127.0.0.1 --port $Port
     }
     $apiExit = $LASTEXITCODE
 } finally {

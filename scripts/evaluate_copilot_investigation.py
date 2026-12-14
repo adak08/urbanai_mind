@@ -9,10 +9,12 @@ from uuid import uuid4
 from langsmith import tracing_context
 from sqlalchemy import create_engine, text
 
-from backend.copilot import CopilotQuery, build_copilot_workflow
-from backend.document_language import response_script
-from backend.government_documents import GovernmentQuestion, search_government_documents
-from backend.report_embeddings import load_report_embedder
+from backend.src.schemas.copilot import CopilotQuery
+from backend.src.agents.workflow import build_copilot_workflow
+from backend.src.utils.document_language import response_script
+from backend.src.schemas.government_documents import GovernmentQuestion
+from backend.src.services.documents.retrieval import search_government_documents
+from backend.src.services.reporting.embeddings import load_report_embedder
 
 
 CASES = (

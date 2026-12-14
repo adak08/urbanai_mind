@@ -6,7 +6,8 @@ from types import SimpleNamespace
 from openpyxl import Workbook
 from sqlalchemy import text
 
-from backend.city_ingestion_formats import Extraction, Mapping, MappingHint, extract_rows
+from backend.src.schemas.ingestion_formats import Extraction, Mapping, MappingHint
+from backend.src.services.ingestion.formats import extract_rows
 from backend.tests.test_reports import reporting
 
 
@@ -28,7 +29,7 @@ def test_reviewed_ingestion_preserves_bounds_provenance_and_retries(reporting, m
     assert client.post(path, headers=auth["admin"], files=files).json()["snapshot_id"] == token
     assert client.get(public).json()["sources"] == []
     mapping = Mapping(external_id="id", label="name", metric="metric", value="value", unit="unit", longitude="x", latitude="y")
-    monkeypatch.setattr("backend.city_profile.load_copilot_model", lambda: SimpleNamespace(_generate=lambda *_: MappingHint(mapping=mapping)))
+    monkeypatch.setattr("backend.src.services.ingestion.preview.load_copilot_model", lambda: SimpleNamespace(_generate=lambda *_: MappingHint(mapping=mapping)))
     endpoint = f"{prefix}/snapshots/{token}"
     preview = client.get(f"{endpoint}/preview?assist=1", headers=auth["admin"]).json()
     assert preview["row_count"] == 1 and preview["assistance"] == "suggested"
@@ -80,8 +81,9 @@ def test_xlsx_and_geojson_rows_retain_values_and_geometry():
 
 def test_scheduled_refresh_stages_and_throttles_without_publishing(reporting, monkeypatch):
     _, _, engine = reporting
-    from backend.city_ingestion import Source, register
-    from backend.city_profile_sources import refresh_sources
+    from backend.src.schemas.city_ingestion import Source
+    from backend.src.services.ingestion.city_ingestion import register
+    from backend.src.services.ingestion.source_refresh import refresh_sources
 
     with engine.begin() as connection:
         register(connection, Source(source_key="test-osm-refresh", category="roads", title="Synthetic OSM fixture",
@@ -89,7 +91,7 @@ def test_scheduled_refresh_stages_and_throttles_without_publishing(reporting, mo
                                     coverage="Test", refresh_days=7), adapter="osm-infrastructure")
     payload = (b'{"osm3s":{"timestamp_osm_base":"2026-12-12T00:00:00Z"},"elements":[{"type":"way","id":42,'
                b'"tags":{"highway":"primary"},"geometry":[{"lon":76.77,"lat":30.73},{"lon":76.771,"lat":30.731}]}]}')
-    monkeypatch.setattr("backend.city_profile_sources.build_opener", lambda *_: SimpleNamespace(open=lambda *_, **__: BytesIO(payload)))
+    monkeypatch.setattr("backend.src.services.ingestion.source_refresh.build_opener", lambda *_: SimpleNamespace(open=lambda *_, **__: BytesIO(payload)))
     assert refresh_sources(engine, source_key="test-osm-refresh") == {"staged": 1, "unchanged": 0, "failed": 0}
     assert refresh_sources(engine, source_key="test-osm-refresh") == {"staged": 0, "unchanged": 0, "failed": 0}
     with engine.begin() as connection:

@@ -3,8 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend.openaq import PM25_UNIT, STATIONS, averaging_minutes
-from backend.monitoring_worker import station_day_comparison
+from backend.src.integrations.openaq import PM25_UNIT, averaging_minutes
+from backend.src.models.stations import STATIONS
+from backend.src.services.monitoring.checks import station_day_comparison
 from scripts.pm25_weather_archive import VARIABLES, verified_rows
 from scripts.train_pm25_forecast import records
 

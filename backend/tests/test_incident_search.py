@@ -5,8 +5,9 @@ from uuid import uuid4
 
 from sqlalchemy import text
 
-from backend.copilot_questions import incident_query_filters
-from backend.inspection_priority import InspectionReview, save_inspection_review
+from backend.src.agents.planning import incident_query_filters
+from backend.src.schemas.inspection_priority import InspectionReview
+from backend.src.services.reporting.inspection_priority import save_inspection_review
 from backend.tests.test_reports import reporting
 
 

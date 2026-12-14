@@ -10,7 +10,7 @@ from statistics import mean, quantiles
 
 from sqlalchemy import create_engine, text
 
-from backend.openaq import STATIONS
+from backend.src.models.stations import STATIONS
 from scripts.pm25_weather_archive import WEATHER_FEATURES, load_archive
 
 

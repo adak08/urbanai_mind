@@ -12,8 +12,12 @@ from cryptography.fernet import Fernet
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
-from backend.config import ROOT_ENV, ConfigFileError, read_root_env, runtime_environment
-from backend.openaq import BASE_URL, STATIONS
+from backend.src.config.accounts import account_mail_transport, brevo_sender
+from backend.src.config.settings import ROOT_ENV, ConfigFileError, read_root_env, runtime_environment
+from backend.src.integrations.brevo import rejection_reason
+from backend.src.integrations.google_oauth import google_redirect_uri
+from backend.src.integrations.openaq import BASE_URL
+from backend.src.models.stations import STATIONS
 
 
 PROVIDER_KEYS = {
@@ -47,22 +51,33 @@ def valid_database(url):
 
 
 def integration_states(settings):
-    mode = settings.get("APP_ENV", "development")
+    try:
+        mail_transport = account_mail_transport(settings)
+        brevo_state = "configured" if mail_transport == "brevo" else "disabled"
+    except RuntimeError:
+        brevo_state = "failed"
     provider = settings.get("LLM_PROVIDER", "").casefold()
     storage = settings.get("REPORT_PHOTO_STORAGE", "postgres")
     states = {
-        "brevo": "configured" if mode in {"staging", "production"} else "disabled",
+        "brevo": brevo_state,
         "google_oauth": "configured" if any(settings.get(key) for key in PROVIDER_KEYS["google_oauth"]) else "disabled",
         "gemini": {"gemini": "configured", "": "disabled", "none": "disabled"}.get(provider, "failed"),
         "openaq": "configured" if settings.get("ENABLE_LOCAL_PM25_SAMPLE") == "1" else "disabled",
         "cloudinary": {"cloudinary": "configured", "postgres": "disabled"}.get(storage, "failed"),
     }
     for name, keys in PROVIDER_KEYS.items():
-        required = (*keys, "ACCOUNT_CRYPTO_KEY") if name == "google_oauth" else keys
+        required = (*keys, "ACCOUNT_CRYPTO_KEY") if name in {"brevo", "google_oauth"} else keys
         if states[name] == "configured" and any(not settings.get(key) for key in required):
             states[name] = "missing"
     if states["google_oauth"] == "configured" and not valid_fernet(settings["ACCOUNT_CRYPTO_KEY"]):
         states["google_oauth"] = "failed"
+    if states["brevo"] == "configured":
+        try:
+            brevo_sender(settings["ACCOUNT_MAIL_FROM"])
+        except RuntimeError:
+            states["brevo"] = "failed"
+        if not valid_fernet(settings["ACCOUNT_CRYPTO_KEY"]):
+            states["brevo"] = "failed"
     if states["gemini"] == "configured" and not MODEL_NAME.fullmatch(settings["LLM_MODEL"]):
         states["gemini"] = "failed"
     if states["cloudinary"] == "configured" and not CLOUD_NAME.fullmatch(settings["CLOUDINARY_CLOUD_NAME"]):
@@ -89,16 +104,29 @@ def provider_result(response, verified, *, invalid=False):
 
 def check_brevo(settings):
     headers = {"api-key": settings["BREVO_API_KEY"]}
-    status, _ = request_json("https://api.brevo.com/v3/account", headers=headers)
+    status, payload = request_json("https://api.brevo.com/v3/account", headers=headers)
     if status != 200:
-        return provider_result(status, False)
+        result = provider_result(status, False)
+        if status in {401, 403}:
+            result[rejection_reason(status, payload)] = "failed"
+        return result
+    try:
+        sender = brevo_sender(settings.get("ACCOUNT_MAIL_FROM"))
+    except RuntimeError:
+        return {"authentication": "configured", "sender_format": "failed"}
     status, payload = request_json("https://api.brevo.com/v3/senders", headers=headers)
     verified = any(
-        isinstance(sender, dict) and sender.get("active") is True
-        and str(sender.get("email", "")).casefold() == settings["ACCOUNT_MAIL_FROM"].casefold()
-        for sender in payload.get("senders") or []
+        isinstance(item, dict) and item.get("active") is True
+        and str(item.get("email", "")).casefold() == sender.casefold()
+        for item in payload.get("senders") or []
     )
-    return provider_result(status, verified)
+    result = provider_result(status, verified)
+    result["authentication"] = "configured"
+    if status in {401, 403}:
+        result[rejection_reason(status, payload)] = "failed"
+    if status == 200:
+        result["active_sender"] = "configured" if verified else "failed"
+    return result
 
 
 def check_google_oauth(settings):
@@ -106,8 +134,7 @@ def check_google_oauth(settings):
     # client or advance to grant validation. Browser consent remains a separate check.
     status, payload = request_json("https://oauth2.googleapis.com/token", method="POST", data={
         "client_id": settings["GOOGLE_CLIENT_ID"], "client_secret": settings["GOOGLE_CLIENT_SECRET"],
-        "redirect_uri": settings.get("APP_PUBLIC_ORIGIN", "http://127.0.0.1:3000").rstrip("/")
-        + "/api/account/google/callback",
+        "redirect_uri": google_redirect_uri(settings),
         "code": token_urlsafe(32), "code_verifier": token_urlsafe(48), "grant_type": "authorization_code",
     })
     error = payload.get("error")
@@ -168,6 +195,7 @@ def safe_check(check, settings):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Use bounded provider metadata and OAuth endpoint checks.")
+    parser.add_argument("--provider", choices=PROVIDER_KEYS, help="Limit live checks to one provider.")
     parser.add_argument("--local-api", action="store_true", help="Check the API on loopback port 8000 separately.")
     args = parser.parse_args(argv)
     try:
@@ -197,7 +225,9 @@ def main(argv=None):
     if args.live:
         # A complete credential set can be checked even when its application adapter is disabled.
         probes = {name: check for name, check in CHECKS.items()
-                  if all(settings.get(key) for key in PROVIDER_KEYS[name])}
+                  if (args.provider is None or args.provider == name)
+                  and (settings.get("BREVO_API_KEY") if name == "brevo"
+                       else all(settings.get(key) for key in PROVIDER_KEYS[name]))}
         if not MODEL_NAME.fullmatch(settings.get("LLM_MODEL", "")):
             probes.pop("gemini", None)
         if not CLOUD_NAME.fullmatch(settings.get("CLOUDINARY_CLOUD_NAME", "")):

@@ -7,7 +7,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StrictBool, StringConstraints, ValidationError
 
-from backend.report_embeddings import MODEL_VERSION, ReportEmbedder
+from backend.src.services.reporting.embeddings import MODEL_VERSION, ReportEmbedder
 
 
 Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]

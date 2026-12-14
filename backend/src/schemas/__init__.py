@@ -1,0 +1,1 @@
+"""Schemas application modules."""

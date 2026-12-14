@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.main import create_app
+from backend.src.main import create_app
 
 
 @pytest.mark.parametrize(("resolution", "count"), [(8, 182), (9, 1129)])

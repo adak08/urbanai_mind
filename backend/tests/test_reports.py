@@ -17,14 +17,14 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy import create_engine, event, text
 
-from backend import cloudinary_photos
-from backend.copilot import create_copilot_router
-from backend.early_warnings import create_early_warnings_router
-from backend.maintenance import create_maintenance_router
-from backend.report_access import encode_report_token
-from backend.report_embeddings import MODEL_VERSION
-from backend.report_similarity import concept_similarity, infrastructure_concepts
-from backend.reports import create_reports_router
+from backend.src.integrations import cloudinary as cloudinary_photos
+from backend.src.routes.copilot import create_copilot_router
+from backend.src.routes.early_warnings import create_early_warnings_router
+from backend.src.routes.maintenance import create_maintenance_router
+from backend.src.services.authorization.tokens import encode_report_token
+from backend.src.services.reporting.embeddings import MODEL_VERSION
+from backend.src.services.reporting.similarity import concept_similarity, infrastructure_concepts
+from backend.src.routes.reports import create_reports_router
 from scripts import provision_report_access
 
 TEST_SIGNING_KEY = b"\x83" * 32
@@ -94,15 +94,15 @@ def reporting():
                     )
                 """), {"digest": sha256(token.encode()).hexdigest(), "account": account})
         app = FastAPI()
-        from backend.accounts import create_account_router
-        from backend.account_oauth import create_oauth_router
+        from backend.src.routes.accounts import create_account_router
+        from backend.src.routes.account_oauth import create_oauth_router
         app.include_router(create_account_router(engine, TEST_SIGNING_KEY))
         app.include_router(create_oauth_router(engine))
         app.include_router(create_reports_router(engine, TEST_SIGNING_KEY))
         app.include_router(create_copilot_router(engine, signing_key=TEST_SIGNING_KEY))
         app.include_router(create_maintenance_router(engine, TEST_SIGNING_KEY))
         app.include_router(create_early_warnings_router(engine, TEST_SIGNING_KEY))
-        from backend.city_profile import create_city_profile_router
+        from backend.src.routes.city_profile import create_city_profile_router
 
         app.include_router(create_city_profile_router(engine, TEST_SIGNING_KEY))
         with TestClient(app) as client:
